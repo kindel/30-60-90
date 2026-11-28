@@ -1602,6 +1602,16 @@ function relatedClassNames(html) {
   return m ? m[1].trim().split(/\s+/) : [];
 }
 
+function essayHrefs(html) {
+  var hrefs = [];
+  var re = /<a\b[^>]*\bhref=["']([^"']+)["'][^>]*>/gi;
+  var m;
+  while ((m = re.exec(html))) {
+    if (/^https:\/\/kindel\.com\/essays\//i.test(m[1])) hrefs.push(m[1]);
+  }
+  return hrefs;
+}
+
 function printHidesSelector(css, selector) {
   var idx = 0;
   while ((idx = css.indexOf("@media print", idx)) !== -1) {
@@ -1635,7 +1645,12 @@ function printHidesSelector(css, selector) {
   var html = fs.readFileSync(path.join(root, file), "utf8");
   assert(html.indexOf(expectedRelated) >= 0, file + " lists the same essays as card.json");
   assert(html.indexOf("kindness-with-dates") >= 0, file + " comments Kindness With Dates for later");
-  assert(html.indexOf('href="https://kindel.com/essays/kindness-with-dates/"') < 0, file + " does not link Kindness With Dates yet");
+  assert(!/href\s*=\s*["'][^"']*kindness-with-dates/i.test(html), file + " does not link Kindness With Dates yet");
+  assertEqual(
+    JSON.stringify(essayHrefs(html)),
+    JSON.stringify(relatedPosts.map(function (p) { return p.href; })),
+    file + " essay hrefs match card.json and no others"
+  );
   var classes = relatedClassNames(html);
   assert(classes.indexOf("app-related") >= 0, file + " is missing the Related essays class");
   var hrefs = stylesheetHrefs(html);
@@ -1657,6 +1672,7 @@ assert(layout.indexOf("Kindness With Dates") >= 0, "host layout comments Kindnes
 var css = fs.readFileSync(path.join(root, "css/thirty-sixty-ninety.css"), "utf8");
 assert(css.indexOf(".app-related") >= 0, "explainer Related essays uses the CBTO host class");
 assert(css.indexOf("--kld-rust-dark") >= 0, "Related essay links use the host rust-dark token");
+assert(css.indexOf(".app-related a:focus-visible") >= 0, "Related essay links have a keyboard focus style");
 assert(printHidesSelector(css, ".app-related"), "print hides Related essays so they are not part of the plan");
 assert(
   !printHidesSelector("@media print { .app-related a { display: none; } }", ".app-related"),

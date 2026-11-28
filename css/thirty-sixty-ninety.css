@@ -997,6 +997,7 @@ body.tsn-page {
   color: var(--kld-muted);
   font-size: 0.88rem;
   line-height: 1.45;
+  overflow-wrap: break-word;
 }
 
 .tsn-host > .app-related {
@@ -1009,9 +1010,15 @@ body.tsn-page {
   text-decoration: none;
 }
 
-.app-related a:hover {
+.app-related a:hover,
+.app-related a:focus-visible {
   color: var(--kld-blue);
   text-decoration: underline;
+}
+
+.app-related a:focus-visible {
+  outline: 2px solid var(--tsn-focus);
+  outline-offset: 2px;
 }
 
 .app-related span {
