@@ -73,7 +73,7 @@ manifest.templates.forEach(function (entry) {
 });
 assert(template, "default template file loaded");
 assert(template.seatTitle, "default template has a seat title");
-assertEqual(template.version, 3, "product-senior version is 3 so older empty drafts refresh");
+assertEqual(template.version, 2, "product-senior version is 2");
 assert(engineerTemplate, "engineer-senior template file loaded");
 assertEqual(engineerTemplate.seatTitle, "Senior Software Engineer", "engineer-senior seat title");
 assertEqual(engineerTemplate.version, 2, "engineer-senior version is 2");
@@ -184,7 +184,7 @@ assert(src.indexOf("this.onFlagKeydown(e)") >= 0, "amber redirect actions have a
 assert(src.indexOf('if (field === "status") return;') >= 0, "status textarea paste stays native");
 assert(src.indexOf("sel.field === \"status\"") >= 0, "selected status paste keeps the full text");
 assert(src.indexOf("isItemField(sel.field) && lines.length > 1") >= 0, "objective paste splits lines into cells like criteria");
-assertEqual(api.VERSION, 3, "plan schema version is 3");
+assertEqual(api.VERSION, 2, "plan schema version is 2");
 assert(src.indexOf('data-action="use-template-menu"') >= 0, "toolbar has a template dropdown");
 assert(src.indexOf('aria-haspopup="menu"') >= 0, "template dropdown is a menu for the keyboard");
 assert(src.indexOf("templateDisplayName") >= 0, "dropdown lists templates by display name");
@@ -209,7 +209,7 @@ var plan = api.createNewPlan({
   include180: false
 });
 
-assertEqual(plan.version, 3, "new plans write schema version 3");
+assertEqual(plan.version, 2, "new plans write schema version 2");
 assert(plan.kind === "kindel.30-60-90", "kind should be kindel.30-60-90");
 assertEqual(plan.seat.title, "VP Product", "seat title");
 assertEqual(plan.seat.family, "pm", "seat family");
@@ -431,8 +431,7 @@ var v1Customer = v1.lenses.find(function (l) { return l.id === "customer"; });
 assert(v1Customer.facets.some(function (f) { return f.name === "End-customer"; }), "v1 facets preserved");
 assert(typeof v1.lenses[0].facets[0].cells.d30.criteria === "string", "v1 stores criteria as a string");
 var migrated = api.hydratePlan(JSON.parse(JSON.stringify(v1)));
-assertEqual(migrated.version, 3, "opening a v1 file migrates it to schema 3");
-assert(Array.isArray(migrated.lenses[0].facets[0].cells.d30.objective), "migrated v1 objective becomes an array");
+assertEqual(migrated.version, 2, "opening a v1 file stamps schema 2");
 assert(Array.isArray(migrated.lenses[0].facets[0].cells.d30.criteria), "migrated v1 criteria become an array");
 assert(migrated.lenses[0].facets[0].cells.d30.criteria.length >= 1, "migrated v1 criteria keep their text");
 var tooNew = JSON.parse(JSON.stringify(plan));
@@ -440,7 +439,7 @@ tooNew.version = 99;
 assert(!api.validatePlan(tooNew).valid, "a future schema version is rejected");
 var stamped = JSON.parse(JSON.stringify(v1));
 api.stampPlanVersion(stamped);
-assertEqual(stamped.version, 3, "saves stamp schema version 3");
+assertEqual(stamped.version, 2, "saves stamp schema version 2");
 
 console.log("Testing pressureTestCell...");
 function flagTypes(flags) {
@@ -635,7 +634,6 @@ assertEqual(api.fieldMarker("objective"), "✓", "objectives use a check mark");
 assertEqual(api.fieldMarker("criteria"), "✓", "criteria use a check mark");
 assertEqual(api.fieldMarker("tactics"), "▪", "tactics use a square bullet");
 assertEqual(JSON.stringify(api.compactItems(["a\nb", "c"])), JSON.stringify(["a\nb", "c"]), "compactItems keeps a newline inside an array item");
-assertEqual(api.compactItems("Meet my team\nMeet my peers").join("|"), "Meet my team|Meet my peers", "a legacy string still splits on newlines");
 assertEqual(api.encodeItemsForPanel(["Listen in on 5 support calls\nMeet with head of Sales", "Read top reviews"]), "Listen in on 5 support calls\n  Meet with head of Sales\nRead top reviews", "panel indents Shift+Enter continuation lines");
 assertEqual(JSON.stringify(api.decodeItemsFromPanel("Listen in on 5 support calls\n  Meet with head of Sales\nRead top reviews")), JSON.stringify(["Listen in on 5 support calls\nMeet with head of Sales", "Read top reviews"]), "opening the panel does not split a Shift+Enter item");
 assertEqual(JSON.stringify(api.decodeItemsFromPanel(api.encodeItemsForPanel(["t1", "t2"]))), JSON.stringify(["t1", "t2"]), "single-line panel items still round-trip as separate cells");
@@ -741,8 +739,8 @@ oldShape.lenses[0].facets[0].cells.d30 = {
 api.hydratePlan(oldShape);
 assertEqual(JSON.stringify(oldShape.lenses[0].facets[0].cells.d30.criteria), JSON.stringify(["I can name them", "I can list segments"]), "hydrate splits string criteria");
 assertEqual(JSON.stringify(oldShape.lenses[0].facets[0].cells.d30.tactics), JSON.stringify(["Ride calls", "Read reviews"]), "hydrate splits string tactics");
-assertEqual(oldShape.version, 3, "hydrating string cells stamps schema version 3");
-assertEqual(JSON.stringify(oldShape.lenses[0].facets[0].cells.d30.objective), JSON.stringify(["Know users"]), "hydrate lifts a string objective into an array");
+assertEqual(oldShape.version, 2, "hydrating string cells stamps schema version 2");
+assertEqual(JSON.stringify(oldShape.lenses[0].facets[0].cells.d30.objective), "[]", "a string objective is not migrated into items");
 
 var oldDraftStore = {};
 var oldDraft = api.createNewPlan({ seatTitle: "Role", startDate: "2024-06-01" });
@@ -1637,14 +1635,6 @@ assert(peopleMd.indexOf("### People") >= 0, "readable plan still has the People 
 var peopleRound = api.importXlsx(api.exportXlsx(peoplePlan));
 var peopleRoundFacet = peopleRound.lenses.find(function (l) { return l.id === "organization"; }).facets.find(function (f) { return f.id === "people" || f.name === "People"; });
 assertEqual(JSON.stringify(objItems(peopleRoundFacet.cells.d30)), JSON.stringify(["Meet my team", "Meet my peers", "Meet my stakeholders"]), "xlsx round-trip keeps three People objectives");
-
-var peopleJson = JSON.parse(JSON.stringify(peoplePlan));
-peopleJson.version = 2;
-peopleJson.lenses.find(function (l) { return l.id === "organization"; }).facets.find(function (f) { return f.id === "people"; }).cells.d30.objective = "Meet my team\nMeet my peers\nMeet my stakeholders";
-var peopleHydrated = api.hydratePlan(peopleJson);
-var peopleHydratedFacet = peopleHydrated.lenses.find(function (l) { return l.id === "organization"; }).facets.find(function (f) { return f.id === "people"; });
-assertEqual(JSON.stringify(objItems(peopleHydratedFacet.cells.d30)), JSON.stringify(["Meet my team", "Meet my peers", "Meet my stakeholders"]), "a v2 string objective hydrates into three items");
-assertEqual(peopleHydrated.version, 3, "hydrating a v2 plan stamps schema 3");
 
 var peopleEd = makeEditor(peoplePlan);
 peopleEd.render();

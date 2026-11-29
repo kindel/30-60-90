@@ -1,7 +1,7 @@
 (function (global) {
   "use strict";
 
-  var VERSION = 3;
+  var VERSION = 2;
   var KIND = "kindel.30-60-90";
   var STORE_KEY = "kindel.30-60-90.draft.v2";
   var STORE_KEYS = ["kindel.30-60-90.draft.v2", "kindel.30-60-90.draft.v1"];
@@ -101,6 +101,12 @@
 
   function filledItems(value) {
     return compactItems(value).filter(function (l) { return l.length > 0; });
+  }
+
+  function exampleItems(value) {
+    if (Array.isArray(value)) return compactItems(value);
+    var s = String(value == null ? "" : value).replace(/\u00a0/g, " ").trim();
+    return s ? [s] : [];
   }
 
   function setItem(cell, field, index, text) {
@@ -218,7 +224,7 @@
   function hydrateCell(cell) {
     if (!cell || typeof cell !== "object") return cell;
     cell.status = cell.status == null ? "" : String(cell.status);
-    cell.objective = compactItems(cell.objective);
+    cell.objective = Array.isArray(cell.objective) ? compactItems(cell.objective) : [];
     cell.criteria = compactItems(cell.criteria);
     cell.tactics = compactItems(cell.tactics);
     hydrateCellDismissals(cell);
@@ -529,7 +535,7 @@
   function cellFromExample(example) {
     var ex = example || {};
     return {
-      objective: compactItems(ex.objective),
+      objective: exampleItems(ex.objective),
       criteria: compactItems(ex.criteria),
       tactics: compactItems(ex.tactics),
       status: ex.status || ""
@@ -3139,7 +3145,7 @@
     var cell = getCell(this.plan, this.panel.lensId, this.panel.facetId, this.panel.horizonId);
     var self = this;
     var apply = function () {
-      cell.objective = compactItems(example.objective);
+      cell.objective = exampleItems(example.objective);
       cell.criteria = compactItems(example.criteria);
       cell.tactics = compactItems(example.tactics);
       self.touch();
@@ -3492,7 +3498,7 @@
       '<div class="tsn-panel-flags">' + flags.filter(function (f) { return f.type === "tactic-like"; }).map(flagCardHtml).join("") + "</div>" +
       '<div class="tsn-examples">' +
         (example ? '<div class="tsn-example is-good"><div class="tsn-example-label">Example</div>' +
-          compactItems(example.objective).map(function (o) { return "<p>✓ " + esc(o) + "</p>"; }).join("") +
+          exampleItems(example.objective).map(function (o) { return "<p>✓ " + esc(o) + "</p>"; }).join("") +
           compactItems(example.criteria).map(function (c) { return "<p>✓ " + esc(c) + "</p>"; }).join("") +
           compactItems(example.tactics).map(function (t) { return "<p>▪ " + esc(t) + "</p>"; }).join("") +
           '<button type="button" class="tsn-btn tsn-btn-primary" data-action="use-example">Use this</button></div>' : "") +

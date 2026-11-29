@@ -8,7 +8,7 @@ The file extension is `.json`. The `kind` field identifies it as a 30-60-90 plan
 
 ```json
 {
-  "version": 3,
+  "version": 2,
   "kind": "kindel.30-60-90",
   "seat": { "title": "VP Product", "family": "pm" },
   "person": { "name": "", "role": "hire" },
@@ -41,7 +41,7 @@ The file extension is `.json`. The `kind` field identifies it as a 30-60-90 plan
 }
 ```
 
-v1 files omit `template`, `horizon.dateManual`, `cell.dismissed`, and `cell.dismissedText`. They still load. Older files store `criteria` and `tactics` as newline-joined strings, and `objective` as a single string. The editor hydrates those into arrays and writes schema version 3 on save. v2 is the array-cell format for criteria and tactics. v3 is the same for objectives. An older editor that only understands version 1 or 2 rejects a newer file instead of joining the arrays.
+v1 files omit `template`, `horizon.dateManual`, `cell.dismissed`, and `cell.dismissedText`. They still load. Older files store `criteria` and `tactics` as newline-joined strings. The editor hydrates those into arrays and writes schema version 2 on save. Objectives are a string array. A newline inside one string is Shift+Enter.
 
 ## Provenance
 
@@ -115,7 +115,7 @@ The old spreadsheet tab used the name "Charlie's Take" because Tig went by Charl
 
 | Field | Type | Required | Description |
 |-------|------|----------|-------------|
-| `objective` | string[] | no | Key objectives. One string per objective, each its own cell. A newline inside one string is Shift+Enter: multiple marked lines in that cell, still one item. Older files may store a single string; a string with newlines hydrates into separate items. |
+| `objective` | string[] | no | Key objectives. One string per objective, each its own cell. A newline inside one string is Shift+Enter: multiple marked lines in that cell, still one item. |
 | `criteria` | string[] | no | Evaluation criteria. One string per criterion, each its own cell. A newline inside one string is Shift+Enter, same as objectives. Older files may store a newline-joined string. |
 | `tactics` | string[] | no | Tactics and deliverables. One string per tactic, each its own cell. A newline inside one string is Shift+Enter, same as objectives. Older files may store a newline-joined string. |
 | `status` | string | no | Status. Empty on a new plan. |

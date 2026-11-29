@@ -10,7 +10,7 @@ The app opens on the plan itself: the default template filled in as editable tex
 2. **Edit in place:** The grid is a spreadsheet. Each objective, each criterion, and each tactic is its own cell. Type to replace. Enter, F2, or double-click to edit. Shift+Enter adds a line. Enter commits those lines as cells. Esc cancels. Arrows move. Tab moves across. Enter on the last objective, criterion, or tactic of a facet adds another. Status stays hidden until you toggle it on. On a portrait phone the horizons stay tabbed and you tap a cell to edit it.
 3. **Redirect tasks:** A criterion that reads like a tactic turns amber. Tab from that cell reaches Move to Tactics, Rewrite, and Keep. Escape returns to the cell. Markdown export (and print) opens a Plan check first. JSON Save never blocks.
 4. **Open:** Load an existing `.json` plan file, or import a historical XLSX from under Open. The app rejects files that are not `kindel.30-60-90`. v1 files still open.
-5. **Save:** Download the plan as JSON. This is the canonical format. The filename uses the hire name or seat title. Saves write schema version 3 so an older editor rejects the file instead of joining array objectives.
+5. **Save:** Download the plan as JSON. This is the canonical format. The filename uses the hire name or seat title. Saves write schema version 2.
 6. **Export XLSX:** Download a spreadsheet with one Excel cell per plan element. One sheet named "30-60-90" with horizons as column groups. Extra objectives, criteria, and tactics write extra rows. Status is always included here, because that is the historical layout.
 7. **Export Markdown:** Download a readable plan with ✓ objectives, ✓ criteria, and ▪ tactics. Status is omitted unless the toggle is on.
 
