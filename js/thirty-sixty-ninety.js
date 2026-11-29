@@ -1426,10 +1426,7 @@
         !!actionEl ||
         !!e.target.closest(".tsn-flag-card");
       self._pointerRestore = self.pointerRestoreFromEvent(e);
-      self._openDatePickerOnFocus = !!(self._pointerRestore && (
-        self._pointerRestore.className === "tsn-start-date-input" ||
-        self._pointerRestore.className === "tsn-horizon-date-input"
-      ));
+      self.noteDatePickerPointer(e);
     }, true);
     this.root.addEventListener("mouseup", function (e) { self.notePointerRestoreCaret(e); }, true);
     this.root.addEventListener("mousedown", function (e) { self.onCellMouseDown(e); });
@@ -1525,6 +1522,14 @@
       return false;
     }
   }
+
+  ThirtySixtyNinetyEditor.prototype.noteDatePickerPointer = function (e) {
+    var restore = this._pointerRestore;
+    this._openDatePickerOnFocus = !!(e && e.button === 0 && restore && (
+      restore.className === "tsn-start-date-input" ||
+      restore.className === "tsn-horizon-date-input"
+    ));
+  };
 
   ThirtySixtyNinetyEditor.prototype.onClick = function (e) {
     var actionEl = e.target.closest("[data-action]");

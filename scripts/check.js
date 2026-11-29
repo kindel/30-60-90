@@ -174,6 +174,7 @@ assert(src.indexOf("function openDatePicker") >= 0, "date controls share a showP
 assert(src.indexOf("typeof el.showPicker !== \"function\"") >= 0, "showPicker is skipped when the browser has none");
 assert(src.indexOf("el.showPicker();") >= 0, "a click asks the date input to open its picker");
 assert(src.indexOf("this._openDatePickerOnFocus") >= 0, "pointer focus on a date control also opens the picker");
+assert(src.indexOf("e.button === 0 && restore") >= 0, "only a primary click opens the picker on focus");
 assert(src.indexOf("e.target.classList.contains(\"tsn-start-date-input\") || e.target.classList.contains(\"tsn-horizon-date-input\")") >= 0, "date keydown stays native so arrows still edit segments");
 assert(css.indexOf("::-webkit-calendar-picker-indicator") >= 0, "WebKit date indicator covers the whole control");
 assert(src.indexOf("if (isNarrow()) {") >= 0 && src.indexOf("e.key !== \"Tab\"") >= 0, "narrow Tab does not run the desktop textarea handler");
@@ -1289,6 +1290,11 @@ dateEd.onClick({
   }
 });
 assertEqual(horizonDateEl.opened, 1, "click on a horizon date opens the picker");
+dateEd._pointerRestore = { className: "tsn-start-date-input" };
+dateEd.noteDatePickerPointer({ button: 2 });
+assertEqual(dateEd._openDatePickerOnFocus, false, "right-click does not open the picker on focus");
+dateEd.noteDatePickerPointer({ button: 0 });
+assertEqual(dateEd._openDatePickerOnFocus, true, "primary click opens the picker on focus");
 
 var origMatchMedia = window.matchMedia;
 window.matchMedia = function () { return { matches: true }; };
