@@ -1,6 +1,6 @@
 {
   "kind": "kindel.30-60-90.template",
-  "version": 2,
+  "version": 3,
   "id": "engineer-senior",
   "label": "Senior software engineer",
   "seatTitle": "Senior Software Engineer",
@@ -29,13 +29,13 @@
     {
       "id": "d60",
       "offsetDays": 60,
-      "name": "Understand Direction; Sense Big Problems",
+      "name": "Understand Direction; Start Contributing",
       "help": "Contribute to real work with guardrails."
     },
     {
       "id": "d90",
       "offsetDays": 90,
-      "name": "Start Formulating Plan",
+      "name": "Own My Area (Onboarding)",
       "help": "Own something real enough to show how you operate."
     },
     {
@@ -68,37 +68,74 @@
           "cells": {
             "d30": {
               "example": {
-                "objective": "Know who uses it",
+                "objective": [
+                  "Know who our customers are"
+                ],
                 "criteria": [
-                  "I can name the primary users of our service and what they hire it to do."
+                  "I can name the primary personas of Zzywig customers"
                 ],
                 "tactics": [
-                  "Read the product brief",
-                  "Watch 3 support tickets end to end"
+                  "Read the product brief\nWatch 3 support tickets end to end"
                 ]
               }
             },
             "d60": {
               "example": {
-                "objective": "Hear their pain",
+                "objective": [
+                  "Know biggest customer onboarding pain points"
+                ],
                 "criteria": [
                   "I can list the top 3 user complaints that hit this team."
                 ],
                 "tactics": [
-                  "Mine last month's tickets",
-                  "Ask support what repeats"
+                  "Mine last month's tickets\nTalk to 3 product managers and ask\nAsk support what repeats"
                 ]
               }
             },
             "d90": {
               "example": {
-                "objective": "Use that in the work",
+                "objective": [
+                  "Aligned new onboarding experience with PM"
+                ],
                 "criteria": [
-                  "My next design cites a real user complaint."
+                  "New onboarding PRFAQ approved"
                 ],
                 "tactics": [
-                  "Write a short user note for the design review"
+                  "Write a short user note for the design review\nMeet with PM weekly to review PR FAQ"
                 ]
+              }
+            }
+          }
+        },
+        {
+          "id": "tickets",
+          "name": "Product",
+          "cells": {
+            "d30": {
+              "example": {
+                "objective": [
+                  "Be familiar with how the Zzywig works"
+                ],
+                "criteria": [
+                  "I have a Zzywig customer account\nI can name the top 3 features of Zzywig"
+                ],
+                "tactics": [
+                  "Sign up using a personal email\nCreate several test documents"
+                ]
+              }
+            },
+            "d60": {
+              "example": {
+                "objective": [],
+                "criteria": [],
+                "tactics": []
+              }
+            },
+            "d90": {
+              "example": {
+                "objective": [],
+                "criteria": [],
+                "tactics": []
               }
             }
           }
@@ -109,7 +146,9 @@
           "cells": {
             "d30": {
               "example": {
-                "objective": "Find the signal",
+                "objective": [
+                  "Know how customers of Zzywig get support"
+                ],
                 "criteria": [
                   "I can name where tickets, chats, and pages land, and who reads them."
                 ],
@@ -120,7 +159,7 @@
             },
             "d60": {
               "example": {
-                "objective": "See the patterns",
+                "objective": [],
                 "criteria": [
                   "I can name the 3 ticket types our changes still cause."
                 ],
@@ -131,7 +170,7 @@
             },
             "d90": {
               "example": {
-                "objective": "Close a loop",
+                "objective": [],
                 "criteria": [
                   "I have shipped a fix for an issue support still hits."
                 ],
@@ -148,18 +187,20 @@
           "cells": {
             "d30": {
               "example": {
-                "objective": "Learn the review",
+                "objective": [
+                  "Know how we track customer support issues"
+                ],
                 "criteria": [
                   "I can name the customer or support review and who runs it."
                 ],
                 "tactics": [
-                  "Sit in this week's ticket review"
+                  "Sit in the weekly ticket review at least once"
                 ]
               }
             },
             "d60": {
               "example": {
-                "objective": "Bring a signal",
+                "objective": [],
                 "criteria": [
                   "I can say which user pain never reaches planning."
                 ],
@@ -170,7 +211,7 @@
             },
             "d90": {
               "example": {
-                "objective": "Keep it honest",
+                "objective": [],
                 "criteria": [
                   "I have added one user signal to the team's weekly review."
                 ],
@@ -199,36 +240,40 @@
           "cells": {
             "d30": {
               "example": {
-                "objective": "Learn why we exist",
+                "objective": [
+                  "Understand why onboarding Zzywig matters to the biz"
+                ],
                 "criteria": [
-                  "I can say what outcome this team is paid to move."
+                  "I can say what outcome the engineering team is chartered to move"
                 ],
                 "tactics": [
-                  "Read the team charter",
-                  "Ask my manager why this team exists"
+                  "Read the team charter"
                 ]
               }
             },
             "d60": {
               "example": {
-                "objective": "See the bets",
+                "objective": [
+                  "Understand big engineering bets"
+                ],
                 "criteria": [
                   "I can name this quarter's 3 engineering bets."
                 ],
                 "tactics": [
-                  "Read the current roadmap",
-                  "Sit in planning"
+                  "Read the current roadmap"
                 ]
               }
             },
             "d90": {
               "example": {
-                "objective": "Tie my work to it",
+                "objective": [
+                  "Propose a better measure"
+                ],
                 "criteria": [
-                  "I can point at a metric my work is meant to move."
+                  "Head of Engr and Head of Product have reviewed the proposal"
                 ],
                 "tactics": [
-                  "Write that link in my design doc"
+                  "Schedule review"
                 ]
               }
             }
@@ -240,7 +285,9 @@
           "cells": {
             "d30": {
               "example": {
-                "objective": "Find the numbers",
+                "objective": [
+                  "Understand current measurements for onboarding flow"
+                ],
                 "criteria": [
                   "I can name the dashboards this team watches."
                 ],
@@ -251,7 +298,9 @@
             },
             "d60": {
               "example": {
-                "objective": "Read them",
+                "objective": [
+                  "Identify where metrics are weak"
+                ],
                 "criteria": [
                   "I can explain this week's movement in our top metric."
                 ],
@@ -262,7 +311,9 @@
             },
             "d90": {
               "example": {
-                "objective": "Use them",
+                "objective": [
+                  "Introduce at least one better metric"
+                ],
                 "criteria": [
                   "My 90-day work names a metric and a before and after."
                 ],
@@ -279,7 +330,9 @@
           "cells": {
             "d30": {
               "example": {
-                "objective": "Learn planning",
+                "objective": [
+                  "Understand company business tracking"
+                ],
                 "criteria": [
                   "I can name standup, sprint or weekly planning, and who runs them."
                 ],
@@ -290,7 +343,7 @@
             },
             "d60": {
               "example": {
-                "objective": "See the cuts",
+                "objective": [],
                 "criteria": [
                   "I can say which work got cut last planning and why."
                 ],
@@ -301,7 +354,7 @@
             },
             "d90": {
               "example": {
-                "objective": "Shape a slice",
+                "objective": [],
                 "criteria": [
                   "I have proposed one item in planning and seen it scheduled."
                 ],
@@ -331,19 +384,22 @@
           "cells": {
             "d30": {
               "example": {
-                "objective": "Ship a first change",
+                "objective": [
+                  "Know where all the big pieces of Zzywig are"
+                ],
                 "criteria": [
                   "I have merged a change to the team's service."
                 ],
                 "tactics": [
-                  "Pick a starter bug",
-                  "Get a review from a teammate"
+                  "Enlist\nPick a starter bug\nGet a review from a teammate"
                 ]
               }
             },
             "d60": {
               "example": {
-                "objective": "Own a slice",
+                "objective": [
+                  "Fix one meaningful issue"
+                ],
                 "criteria": [
                   "I can change a meaningful feature in our service without a map."
                 ],
@@ -354,7 +410,9 @@
             },
             "d90": {
               "example": {
-                "objective": "Raise the floor",
+                "objective": [
+                  "Design at least one large customer delight feature"
+                ],
                 "criteria": [
                   "I have landed a test, lint, or build improvement in that slice."
                 ],
@@ -371,19 +429,22 @@
           "cells": {
             "d30": {
               "example": {
-                "objective": "Learn the system",
+                "objective": [
+                  "Know how Zzywig's onboarding code fits in broader arch"
+                ],
                 "criteria": [
                   "I can whiteboard our service and its dependencies."
                 ],
                 "tactics": [
-                  "Arch walkthrough with a lead",
-                  "Read the README and runbooks"
+                  "Arch walkthrough with a lead"
                 ]
               }
             },
             "d60": {
               "example": {
-                "objective": "Find the risks",
+                "objective": [
+                  "Understand top 3 arch weaknesses"
+                ],
                 "criteria": [
                   "I can name the 3 places this system fails in production."
                 ],
@@ -394,54 +455,14 @@
             },
             "d90": {
               "example": {
-                "objective": "Lead a design",
+                "objective": [
+                  "Design at least one significant architectural decoupling"
+                ],
                 "criteria": [
                   "I have a design doc reviewed by the team."
                 ],
                 "tactics": [
-                  "Write the design",
-                  "Run the review"
-                ]
-              }
-            }
-          }
-        },
-        {
-          "id": "delivery",
-          "name": "Delivery",
-          "cells": {
-            "d30": {
-              "example": {
-                "objective": "Learn the path",
-                "criteria": [
-                  "I can build, test, and deploy our service locally and in staging."
-                ],
-                "tactics": [
-                  "Pair on a deploy",
-                  "Read the on-call runbook"
-                ]
-              }
-            },
-            "d60": {
-              "example": {
-                "objective": "Take a shift",
-                "criteria": [
-                  "I have completed an on-call shift, including a real or shadow page."
-                ],
-                "tactics": [
-                  "Shadow on-call",
-                  "Take a weekday shift"
-                ]
-              }
-            },
-            "d90": {
-              "example": {
-                "objective": "Leave it better",
-                "criteria": [
-                  "I have added or fixed one runbook step we actually used."
-                ],
-                "tactics": [
-                  "Update the runbook after a page"
+                  "Write the design\nRun the review"
                 ]
               }
             }
@@ -453,19 +474,22 @@
           "cells": {
             "d30": {
               "example": {
-                "objective": "Learn the reviews",
+                "objective": [
+                  "Understand the main engineering processes"
+                ],
                 "criteria": [
-                  "I can name how code review, design review, and postmortems run here."
+                  "I can name how code review, design review, and postmortems run here.\nI can name the steps required for a Correction Of Errors for a Sev2 Issue"
                 ],
                 "tactics": [
-                  "Review 3 PRs",
-                  "Sit in a design review"
+                  "Review 3 PRs\nSit in a design review\nSit in a COE review"
                 ]
               }
             },
             "d60": {
               "example": {
-                "objective": "Use them",
+                "objective": [
+                  "Own the COE process for onboarding"
+                ],
                 "criteria": [
                   "I can say what a good review on this team looks like."
                 ],
@@ -476,13 +500,14 @@
             },
             "d90": {
               "example": {
-                "objective": "Run one",
+                "objective": [
+                  "Drive a mechanism change that increases team velocity"
+                ],
                 "criteria": [
                   "I have run a design review or written a postmortem."
                 ],
                 "tactics": [
-                  "Lead the review for my design",
-                  "Write the postmortem if I own an incident"
+                  "Lead the review for my design\nWrite the postmortem if I own an incident"
                 ]
               }
             }
@@ -506,31 +531,35 @@
           "cells": {
             "d30": {
               "example": {
-                "objective": "Meet the team",
+                "objective": [
+                  "Know my team"
+                ],
                 "criteria": [
                   "I can name my manager, my peers, and what each person owns."
                 ],
                 "tactics": [
-                  "1:1 with my manager",
-                  "1:1 with each teammate"
+                  "1:1 with my manager\n1:1 with each teammate"
                 ]
               }
             },
             "d60": {
               "example": {
-                "objective": "Know how we work",
+                "objective": [
+                  "Know our ship culture"
+                ],
                 "criteria": [
                   "I can describe how this team decides, reviews, and ships."
                 ],
                 "tactics": [
-                  "Sit in standup all month",
-                  "Ask how a hard call got made"
+                  "Sit in standup all month\nAsk how a hard call got made"
                 ]
               }
             },
             "d90": {
               "example": {
-                "objective": "Be a teammate",
+                "objective": [
+                  "Be clear on what I need to do next to have a resounding impact"
+                ],
                 "criteria": [
                   "My manager has seen how I work with this team."
                 ],
@@ -547,7 +576,9 @@
           "cells": {
             "d30": {
               "example": {
-                "objective": "Find the bar",
+                "objective": [
+                  "Understand our culture of mentoring"
+                ],
                 "criteria": [
                   "I can say who mentors whom and where questions go."
                 ],
@@ -558,24 +589,22 @@
             },
             "d60": {
               "example": {
-                "objective": "Know the review bar",
+                "objective": [
+                  "Start mentoring junior engineers\nLearn from the principal engineers"
+                ],
                 "criteria": [
                   "I can explain this team's code review norms in a sentence."
                 ],
                 "tactics": [
-                  "Write reviews that name the bar, not just nits"
+                  "Write reviews that name the bar, not just nits\nTell 3 jr engineers I am available to help.\nMeet with a PE every week 1:1"
                 ]
               }
             },
             "d90": {
               "example": {
-                "objective": "Help someone",
-                "criteria": [
-                  "I have paired or reviewed with a newer engineer on a real change."
-                ],
-                "tactics": [
-                  "Pair on a starter ticket"
-                ]
+                "objective": [],
+                "criteria": [],
+                "tactics": []
               }
             }
           }
@@ -586,36 +615,46 @@
           "cells": {
             "d30": {
               "example": {
-                "objective": "Learn standup",
+                "objective": [
+                  "Understand our culture of excellence"
+                ],
                 "criteria": [
-                  "I can name standup, the 1:1 cadence, and who runs them."
+                  "I can name the company's 14 leadership principles\nI can name when and how performance reviews happen"
                 ],
                 "tactics": [
-                  "Go to standup",
-                  "Book a weekly 1:1 with my manager"
+                  "Find the leadership principles on the portal\nStudy the LPs\nRead the performance management wiki"
                 ]
               }
             },
             "d60": {
               "example": {
-                "objective": "Use the cadence",
+                "objective": [
+                  "Self-identify my super powers and areas of growth",
+                  "Understand Hiring Systems"
+                ],
                 "criteria": [
-                  "I can say what standup is for here, and what it is not."
+                  "I can speak to at least 3 LPs that I raise the bar for\nI can identify 3 LPs that I am soft on, and can work to improve around",
+                  "I can name my team's recruiting partner\nI understand how loops are run\nI know what an Interview Bar Raiser is"
                 ],
                 "tactics": [
-                  "Keep a 1:1 list",
-                  "Raise one block in standup"
+                  "Discuss in weekly 1:1 with my manager\nDiscuss with one or more PEs",
+                  "Meet with our recruiting partner\nTake Interview Training\nShadow interview 3 candidates"
                 ]
               }
             },
             "d90": {
               "example": {
-                "objective": "Cover a day",
+                "objective": [
+                  "Coach a mentee on the LPs",
+                  "Be an active interviewer"
+                ],
                 "criteria": [
-                  "I have run standup or a planning section once."
+                  "I have given at least one mentee SBI-based feedback",
+                  "I have been approved as a solo-interviewer\nI participate in at least one interview a week as an interviewer"
                 ],
                 "tactics": [
-                  "Cover standup for a day"
+                  "Monitor mentee in standup or code review",
+                  "Manage my calendar, freeing time for interviews and debriefs"
                 ]
               }
             }

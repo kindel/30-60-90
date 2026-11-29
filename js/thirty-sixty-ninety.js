@@ -361,6 +361,10 @@
     var horizons = plan.horizons && plan.horizons.length
       ? plan.horizons
       : computeHorizons(plan.startDate, plan.include180, template);
+    horizons.forEach(function (h) {
+      var def = templateHorizon(template, h.id);
+      if (def && def.name) h.name = def.name;
+    });
     plan.horizons = horizons;
     plan.lenses = buildLenses(template, horizons, { fillExamples: true });
     plan.template = { id: template.id, version: template.version };
