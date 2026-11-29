@@ -533,8 +533,9 @@ body.tsn-page {
 
 .tsn-cell-view {
   display: flex;
-  gap: 0.3rem;
-  align-items: flex-start;
+  flex-direction: column;
+  gap: 0.15rem;
+  align-items: stretch;
   min-height: 1.35em;
 }
 
@@ -605,10 +606,12 @@ body.tsn-page {
   font-weight: 700;
 }
 
+.tsn-line-obj,
 .tsn-line-crit,
 .tsn-line-tac,
 .tsn-hint-crit,
-.tsn-hint-tac {
+.tsn-hint-tac,
+.tsn-hint {
   display: flex;
   gap: 0.3rem;
   align-items: flex-start;
@@ -632,11 +635,11 @@ body.tsn-page {
 .tsn-line-tac .tsn-bul,
 .tsn-hint-tac .tsn-bul {
   font-size: 0;
-  width: 0.42em;
-  height: 0.42em;
+  width: 0.42rem;
+  height: 0.42rem;
   background: currentColor;
   display: inline-block;
-  margin-top: 0.45em;
+  margin-top: 0.45rem;
 }
 
 .tsn-line-crit.is-amber {
@@ -1237,6 +1240,7 @@ body.tsn-page {
     content: "Status";
   }
 
+  .tsn-cell-obj:not(.tsn-cell-lead):not(.is-filled):not(.is-editing):not(.is-selected),
   .tsn-cell-crit:not(.tsn-cell-lead):not(.is-filled):not(.is-editing):not(.is-selected),
   .tsn-cell-tac:not(.tsn-cell-lead):not(.is-filled):not(.is-editing):not(.is-selected) {
     display: none;

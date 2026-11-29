@@ -103,6 +103,12 @@
     return compactItems(value).filter(function (l) { return l.length > 0; });
   }
 
+  function exampleItems(value) {
+    if (Array.isArray(value)) return compactItems(value);
+    var s = String(value == null ? "" : value).replace(/\u00a0/g, " ").trim();
+    return s ? [s] : [];
+  }
+
   function setItem(cell, field, index, text) {
     if (!cell) return;
     var items = compactItems(cell[field]);
@@ -110,6 +116,64 @@
     while (items.length <= i) items.push("");
     items[i] = String(text == null ? "" : text).replace(/\u00a0/g, " ").trim();
     cell[field] = compactItems(items);
+  }
+
+  function isItemField(field) {
+    return field === "objective" || field === "criteria" || field === "tactics";
+  }
+
+  function fieldMarker(field) {
+    if (field === "objective" || field === "criteria") return "✓";
+    if (field === "tactics") return "▪";
+    return "";
+  }
+
+  function encodeItemsForPanel(items) {
+    return compactItems(items).map(function (item) {
+      return String(item).replace(/\n/g, "\n  ");
+    }).join("\n");
+  }
+
+  function decodeItemsFromPanel(text) {
+    var items = [];
+    String(text == null ? "" : text).replace(/\r\n/g, "\n").split("\n").forEach(function (line) {
+      if (/^  /.test(line) && items.length) {
+        items[items.length - 1] += "\n" + line.slice(2);
+      } else {
+        items.push(line);
+      }
+    });
+    return compactItems(items);
+  }
+
+  function storedLines(text) {
+    return String(text == null ? "" : text).replace(/\r\n/g, "\n").split("\n");
+  }
+
+  function appendMarkedMarkdown(lines, field, value) {
+    var mark = fieldMarker(field);
+    filledItems(value).forEach(function (item) {
+      storedLines(item).forEach(function (line) {
+        if (!line.length) return;
+        lines.push("- " + mark + " " + line);
+      });
+    });
+  }
+
+  function markedItemHtml(field, text) {
+    var mark = fieldMarker(field);
+    var raw = String(text == null ? "" : text);
+    if (!raw.length) return '<div class="tsn-cell-view"></div>';
+    var parts = storedLines(raw);
+    var lineClass = "tsn-line";
+    if (field === "objective") lineClass += " tsn-line-obj";
+    if (field === "criteria") lineClass += " tsn-line-crit";
+    if (field === "tactics") lineClass += " tsn-line-tac";
+    var html = parts.map(function (line) {
+      var bul = mark ? '<span class="tsn-bul" aria-hidden="true">' + mark + "</span>" : "";
+      return '<div class="' + lineClass + '">' + bul + '<span class="tsn-cell-text">' + esc(line) + "</span></div>";
+    }).join("");
+    return '<div class="tsn-cell-view">' + html + "</div>";
   }
 
   function removeItem(cell, field, index) {
@@ -124,7 +188,7 @@
 
   function cellItemText(cell, field, index) {
     if (!cell) return "";
-    if (field === "objective" || field === "status") {
+    if (field === "status") {
       return String(cell[field] || "").replace(/\u00a0/g, " ");
     }
     var items = compactItems(cell[field]);
@@ -159,8 +223,8 @@
 
   function hydrateCell(cell) {
     if (!cell || typeof cell !== "object") return cell;
-    cell.objective = cell.objective == null ? "" : String(cell.objective);
     cell.status = cell.status == null ? "" : String(cell.status);
+    cell.objective = Array.isArray(cell.objective) ? compactItems(cell.objective) : [];
     cell.criteria = compactItems(cell.criteria);
     cell.tactics = compactItems(cell.tactics);
     hydrateCellDismissals(cell);
@@ -457,7 +521,7 @@
   }
 
   function emptyCell() {
-    return { objective: "", criteria: [], tactics: [], status: "" };
+    return { objective: [], criteria: [], tactics: [], status: "" };
   }
 
   function emptyCells(horizons) {
@@ -471,7 +535,7 @@
   function cellFromExample(example) {
     var ex = example || {};
     return {
-      objective: ex.objective || "",
+      objective: exampleItems(ex.objective),
       criteria: compactItems(ex.criteria),
       tactics: compactItems(ex.tactics),
       status: ex.status || ""
@@ -736,10 +800,10 @@
   function pressureTestCell(cell) {
     var flags = [];
     if (!cell) return flags;
-    var obj = (cell.objective || "").trim();
+    var objs = filledItems(cell.objective);
     var crits = compactItems(cell.criteria);
 
-    if (obj && crits.length === 0) {
+    if (objs.length && crits.length === 0) {
       flags.push({
         type: "empty-criteria",
         message: "Objective set but criteria is empty"
@@ -748,11 +812,13 @@
 
     crits.forEach(function (text, lineIndex) {
       if (isDismissedLine(cell, text, lineIndex)) return;
-      if (lineLooksLikeTactic(text)) {
+      var bad = splitLines(text).filter(function (line) { return lineLooksLikeTactic(line); });
+      if (!bad.length && lineLooksLikeTactic(text)) bad = [text];
+      if (bad.length) {
         flags.push({
           type: "tactic-like",
           lineIndex: lineIndex,
-          text: text,
+          text: bad[0],
           message: "That's a tactic."
         });
       }
@@ -851,27 +917,21 @@
 
         (plan.horizons || []).forEach(function (h) {
           var cell = (facet.cells || {})[h.id] || {};
+          var objs = filledItems(cell.objective);
           var crits = filledItems(cell.criteria);
           var tacs = filledItems(cell.tactics);
-          var hasContent = String(cell.objective || "").trim() || crits.length || tacs.length || (includeStatus && String(cell.status || "").trim());
+          var hasContent = objs.length || crits.length || tacs.length || (includeStatus && String(cell.status || "").trim());
           if (!hasContent) return;
 
           var dateLabel = formatDateShort(fromIso(h.date));
           lines.push("#### Day " + h.offsetDays + (dateLabel ? " · " + dateLabel : "") + (h.name ? " · " + h.name : ""));
           lines.push("");
 
-          if (cell.objective) {
-            lines.push("**" + cell.objective + "**");
-            lines.push("");
-          }
-          crits.forEach(function (c) {
-            lines.push("- ✓ " + c);
-          });
+          appendMarkedMarkdown(lines, "objective", objs);
+          if (objs.length) lines.push("");
+          appendMarkedMarkdown(lines, "criteria", crits);
           if (crits.length) lines.push("");
-
-          tacs.forEach(function (t) {
-            lines.push("- ▪ " + t);
-          });
+          appendMarkedMarkdown(lines, "tactics", tacs);
           if (tacs.length) lines.push("");
 
           if (includeStatus && cell.status) {
@@ -909,17 +969,24 @@
         var slotCount = 1;
         horizons.forEach(function (h) {
           var cell = (facet.cells || {})[h.id] || {};
-          slotCount = Math.max(slotCount, compactItems(cell.criteria).length, compactItems(cell.tactics).length, 1);
+          slotCount = Math.max(
+            slotCount,
+            compactItems(cell.objective).length,
+            compactItems(cell.criteria).length,
+            compactItems(cell.tactics).length,
+            1
+          );
         });
         var slot;
         for (slot = 0; slot < slotCount; slot++) {
           var row = [slot === 0 && fi === 0 ? lens.name : "", slot === 0 ? facet.name : ""];
           horizons.forEach(function (h) {
             var cell = (facet.cells || {})[h.id] || {};
+            var objs = compactItems(cell.objective);
             var crits = compactItems(cell.criteria);
             var tacs = compactItems(cell.tactics);
             row.push(
-              slot === 0 ? (cell.objective || "") : "",
+              objs[slot] || "",
               crits[slot] || "",
               tacs[slot] || "",
               slot === 0 ? (cell.status || "") : ""
@@ -1059,11 +1126,10 @@
 
     function appendHorizonItems(target, row, hc) {
       var baseCol = hc.col;
-      var obj = String(row[baseCol] || "").trim();
       var status = colsPerHorizon >= 4 ? String(row[baseCol + 3] || "").trim() : "";
       if (!target.cells[hc.id]) target.cells[hc.id] = emptyCell();
       var cell = target.cells[hc.id];
-      if (obj && !String(cell.objective || "").trim()) cell.objective = obj;
+      cell.objective = (Array.isArray(cell.objective) ? cell.objective : xlsxCellItems(cell.objective)).concat(xlsxCellItems(row[baseCol]));
       cell.criteria = (Array.isArray(cell.criteria) ? cell.criteria : xlsxCellItems(cell.criteria)).concat(xlsxCellItems(row[baseCol + 1]));
       cell.tactics = (Array.isArray(cell.tactics) ? cell.tactics : xlsxCellItems(cell.tactics)).concat(xlsxCellItems(row[baseCol + 2]));
       if (status && !String(cell.status || "").trim()) cell.status = status;
@@ -1095,7 +1161,7 @@
       horizonCols.forEach(function (hc) {
         var baseCol = hc.col;
         cells[hc.id] = {
-          objective: String(row[baseCol] || "").trim(),
+          objective: xlsxCellItems(row[baseCol]),
           criteria: xlsxCellItems(row[baseCol + 1]),
           tactics: xlsxCellItems(row[baseCol + 2]),
           status: colsPerHorizon >= 4 ? String(row[baseCol + 3] || "").trim() : ""
@@ -1147,7 +1213,7 @@
 
   function cellHasContent(cell) {
     if (!cell) return false;
-    return !!(String(cell.objective || "").trim() || filledItems(cell.criteria).length || filledItems(cell.tactics).length || String(cell.status || "").trim());
+    return !!(filledItems(cell.objective).length || filledItems(cell.criteria).length || filledItems(cell.tactics).length || String(cell.status || "").trim());
   }
 
   function facetHasContent(facet) {
@@ -1876,7 +1942,7 @@
         var host = e.target.closest(".tsn-cell");
         field = host && host.getAttribute("data-field");
       }
-      if (field === "objective" || field === "status") return;
+      if (field === "status") return;
       if (text.indexOf("\n") < 0) return;
       e.preventDefault();
       this.commitEdit();
@@ -1936,7 +2002,7 @@
     var n = 1;
     (this.plan.horizons || []).forEach(function (h) {
       var cell = (facet.cells && facet.cells[h.id]) || {};
-      n = Math.max(n, compactItems(cell.criteria).length, compactItems(cell.tactics).length, 1);
+      n = Math.max(n, compactItems(cell.objective).length, compactItems(cell.criteria).length, compactItems(cell.tactics).length, 1);
     });
     if (this.extraFacet && lens && this.extraFacet.lensId === lens.id && this.extraFacet.facetId === facet.id) {
       n += 1;
@@ -1954,7 +2020,7 @@
         var s;
         for (s = 0; s < slots; s++) {
           (self.plan.horizons || []).forEach(function (h) {
-            if (s === 0) coords.push({ lensId: lens.id, facetId: facet.id, horizonId: h.id, field: "objective", index: 0 });
+            coords.push({ lensId: lens.id, facetId: facet.id, horizonId: h.id, field: "objective", index: s });
             coords.push({ lensId: lens.id, facetId: facet.id, horizonId: h.id, field: "criteria", index: s });
             coords.push({ lensId: lens.id, facetId: facet.id, horizonId: h.id, field: "tactics", index: s });
             if (s === 0 && self.showStatus) {
@@ -1971,9 +2037,9 @@
     if (!sel) return;
     var cell = getCell(plan || this.plan, sel.lensId, sel.facetId, sel.horizonId);
     if (!cell) return;
-    if (sel.field === "objective" || sel.field === "status") {
-      cell[sel.field] = String(value == null ? "" : value).replace(/\u00a0/g, " ").trim();
-    } else {
+    if (sel.field === "status") {
+      cell.status = String(value == null ? "" : value).replace(/\u00a0/g, " ").trim();
+    } else if (isItemField(sel.field)) {
       setItem(cell, sel.field, sel.index, value);
     }
     pruneDismissals(cell);
@@ -2204,13 +2270,16 @@
       this.finishEditAndMove(e.shiftKey ? "left" : "right");
       return;
     }
-    if (e.key === "Enter" && !e.shiftKey) {
+    if (e.key === "Enter" && e.shiftKey) {
+      return;
+    }
+    if (e.key === "Enter") {
       e.preventDefault();
       this.finishEditAndMove("down");
       return;
     }
     if ((e.key === "Backspace" || e.key === "Delete") &&
-        this.sel && (this.sel.field === "criteria" || this.sel.field === "tactics") &&
+        this.sel && isItemField(this.sel.field) &&
         !String(e.target.value || "").trim()) {
       e.preventDefault();
       this.editing = false;
@@ -2226,7 +2295,7 @@
     var input = this.root.querySelector(".tsn-cell-input");
     var value = input ? input.value : "";
     this.commitEdit();
-    if (dir === "down" && sel && (sel.field === "criteria" || sel.field === "tactics") && String(value).trim()) {
+    if (dir === "down" && sel && isItemField(sel.field) && String(value).trim()) {
       var lens = getLens(this.plan, sel.lensId);
       var facet = getFacet(lens, sel.facetId);
       var last = facet ? this.facetSlotCount(lens, facet) - 1 : sel.index;
@@ -2265,7 +2334,7 @@
       this.focusSelected();
       return;
     }
-    if (sel.field !== "criteria" && sel.field !== "tactics") return;
+    if (!isItemField(sel.field)) return;
     var lens = getLens(this.plan, sel.lensId);
     var facet = getFacet(lens, sel.facetId);
     var last = facet ? this.facetSlotCount(lens, facet) - 1 : sel.index;
@@ -2399,7 +2468,7 @@
     var cell = getCell(this.plan, sel.lensId, sel.facetId, sel.horizonId);
     if (!cell) return;
     var lines = String(text || "").replace(/\r\n/g, "\n").split("\n").map(function (l) { return l.trim(); }).filter(function (l) { return l; });
-    if ((sel.field === "criteria" || sel.field === "tactics") && lines.length > 1) {
+    if (isItemField(sel.field) && lines.length > 1) {
       var i;
       for (i = 0; i < lines.length; i++) setItem(cell, sel.field, sel.index + i, lines[i]);
       this.extraFacet = null;
@@ -2410,7 +2479,7 @@
         field: sel.field,
         index: sel.index + lines.length - 1
       };
-    } else if (sel.field === "objective" || sel.field === "status") {
+    } else if (sel.field === "status") {
       this.writeSel(sel, String(text || "").replace(/\r\n/g, "\n").replace(/^\n+|\n+$/g, ""));
     } else {
       this.writeSel(sel, lines[0] || String(text || "").replace(/\n/g, " ").trim());
@@ -3059,9 +3128,9 @@
     var crit = this.root.querySelector(".tsn-panel-crit");
     var tac = this.root.querySelector(".tsn-panel-tac");
     var st = this.root.querySelector(".tsn-panel-status");
-    if (obj) cell.objective = obj.value;
-    if (crit) cell.criteria = compactItems(crit.value);
-    if (tac) cell.tactics = compactItems(tac.value);
+    if (obj) cell.objective = decodeItemsFromPanel(obj.value);
+    if (crit) cell.criteria = decodeItemsFromPanel(crit.value);
+    if (tac) cell.tactics = decodeItemsFromPanel(tac.value);
     if (st) cell.status = st.value;
     pruneDismissals(cell);
     this.touch();
@@ -3076,7 +3145,7 @@
     var cell = getCell(this.plan, this.panel.lensId, this.panel.facetId, this.panel.horizonId);
     var self = this;
     var apply = function () {
-      cell.objective = example.objective || "";
+      cell.objective = exampleItems(example.objective);
       cell.criteria = compactItems(example.criteria);
       cell.tactics = compactItems(example.tactics);
       self.touch();
@@ -3222,7 +3291,7 @@
       "</div>",
       '<div class="tsn-grid-footer">',
       has180 ? "" : '  <button type="button" class="tsn-add-180" data-action="add-180">+ Add 180 days</button>',
-      '  <p class="tsn-legend">Each objective, criterion, and tactic is its own cell. Type to replace. Enter or F2 or double-click to edit. Esc cancels. Arrows move. Tab moves across. Enter on the last criterion or tactic adds another. Status is hidden until toggled.</p>',
+      '  <p class="tsn-legend">Each objective, criterion, and tactic is its own cell. Type to replace. Enter or F2 or double-click to edit. Shift+Enter adds a line. Enter commits those lines as cells. Esc cancels. Arrows move. Tab moves across. Enter on the last objective, criterion, or tactic adds another. Status is hidden until toggled.</p>',
       "</div>",
       issues.length ? '<div class="tsn-print-check"><h2>Plan check</h2><ul>' + issues.map(function (issue) {
         return "<li>" + esc(formatIssueLine(issue)) + "</li>";
@@ -3329,7 +3398,7 @@
     var self = this;
     return this.plan.horizons.map(function (h) {
       var html = "";
-      if (slot === 0) html += self.renderGridCell(lens, facet, h.id, "objective", 0, slotCount);
+      html += self.renderGridCell(lens, facet, h.id, "objective", slot);
       html += self.renderGridCell(lens, facet, h.id, "criteria", slot);
       html += self.renderGridCell(lens, facet, h.id, "tactics", slot);
       if (slot === 0 && self.showStatus) html += self.renderGridCell(lens, facet, h.id, "status", 0, slotCount);
@@ -3358,7 +3427,7 @@
         return f.type === "tactic-like" && f.lineIndex === index;
       });
     }
-    var emptyCrit = field === "objective" && pressureTestCell(cell).some(function (f) { return f.type === "empty-criteria"; });
+    var emptyCrit = field === "objective" && (index || 0) === 0 && pressureTestCell(cell).some(function (f) { return f.type === "empty-criteria"; });
     var kindClass = field === "objective" ? "tsn-cell-obj" : field === "criteria" ? "tsn-cell-crit" : field === "tactics" ? "tsn-cell-tac" : "tsn-cell-status";
     var classes = ["tsn-cell", kindClass];
     if (filled) classes.push("is-filled");
@@ -3369,7 +3438,7 @@
     if (editing) classes.push("is-editing");
     if (emptyCrit) classes.push("has-empty-criteria");
     if (flags.length) classes.push("is-amber");
-    if ((field === "criteria" || field === "tactics") && (index || 0) === 0) classes.push("tsn-cell-lead");
+    if (isItemField(field) && (index || 0) === 0) classes.push("tsn-cell-lead");
     var rs = rowspan && rowspan > 1 ? ' rowspan="' + rowspan + '"' : "";
     var hint = "";
     if (!filled && !editing) {
@@ -3380,15 +3449,15 @@
     }
     var body;
     if (editing) {
-      body = '<textarea class="tsn-cell-input" rows="2" spellcheck="false">' + esc(text) + "</textarea>";
+      var rows = Math.max(2, String(text || "").split("\n").length);
+      body = '<textarea class="tsn-cell-input" rows="' + rows + '" spellcheck="false">' + esc(text) + "</textarea>";
     } else {
-      var bul = "";
-      if (field === "criteria") bul = '<span class="tsn-bul" aria-hidden="true">✓</span>';
-      if (field === "tactics") bul = '<span class="tsn-bul" aria-hidden="true">▪</span>';
-      body = '<div class="tsn-cell-view">' + bul + '<span class="tsn-cell-text">' + esc(text) + "</span></div>";
+      body = markedItemHtml(field, text);
       if (hint) {
-        body += '<div class="tsn-cell-hints" aria-hidden="true"><div class="tsn-hint">' +
-          (field === "criteria" ? '<span class="tsn-bul">✓</span> ' : field === "tactics" ? '<span class="tsn-bul">▪</span> ' : "") +
+        var hintMark = fieldMarker(field);
+        var hintClass = "tsn-hint" + (field === "tactics" ? " tsn-hint-tac" : "");
+        body += '<div class="tsn-cell-hints" aria-hidden="true"><div class="' + hintClass + '">' +
+          (hintMark ? '<span class="tsn-bul">' + hintMark + "</span> " : "") +
           esc(hint) + "</div></div>";
       }
     }
@@ -3420,16 +3489,16 @@
       "</div>" +
       (lensHelp ? '<p class="tsn-panel-help">' + esc(lensHelp) + "</p>" : "") +
       (hHelp ? '<p class="tsn-panel-help">' + esc(hHelp) + "</p>" : "") +
-      '<label>Objective<textarea class="tsn-panel-field tsn-panel-obj" rows="2">' + esc(cell.objective) + "</textarea></label>" +
+      '<label>Objective<textarea class="tsn-panel-field tsn-panel-obj" rows="2">' + esc(encodeItemsForPanel(cell.objective)) + "</textarea></label>" +
       "<label>Criteria<div class=\"tsn-panel-note\">" + esc(help.criteria || "") + "</div>" +
-        '<textarea class="tsn-panel-field tsn-panel-crit" rows="4">' + esc(compactItems(cell.criteria).join("\n")) + "</textarea></label>" +
+        '<textarea class="tsn-panel-field tsn-panel-crit" rows="4">' + esc(encodeItemsForPanel(cell.criteria)) + "</textarea></label>" +
       "<label>Tactics<div class=\"tsn-panel-note\">" + esc(help.tactics || "") + "</div>" +
-        '<textarea class="tsn-panel-field tsn-panel-tac" rows="4">' + esc(compactItems(cell.tactics).join("\n")) + "</textarea></label>" +
+        '<textarea class="tsn-panel-field tsn-panel-tac" rows="4">' + esc(encodeItemsForPanel(cell.tactics)) + "</textarea></label>" +
       (this.showStatus ? '<label>Status<textarea class="tsn-panel-field tsn-panel-status" rows="2">' + esc(cell.status) + "</textarea></label>" : "") +
       '<div class="tsn-panel-flags">' + flags.filter(function (f) { return f.type === "tactic-like"; }).map(flagCardHtml).join("") + "</div>" +
       '<div class="tsn-examples">' +
         (example ? '<div class="tsn-example is-good"><div class="tsn-example-label">Example</div>' +
-          "<p><strong>" + esc(example.objective || "") + "</strong></p>" +
+          exampleItems(example.objective).map(function (o) { return "<p>✓ " + esc(o) + "</p>"; }).join("") +
           compactItems(example.criteria).map(function (c) { return "<p>✓ " + esc(c) + "</p>"; }).join("") +
           compactItems(example.tactics).map(function (t) { return "<p>▪ " + esc(t) + "</p>"; }).join("") +
           '<button type="button" class="tsn-btn tsn-btn-primary" data-action="use-example">Use this</button></div>' : "") +
@@ -3468,9 +3537,14 @@
     templateDisplayName: templateDisplayName,
     loadTemplates: loadTemplates,
     splitLines: splitLines,
+    storedLines: storedLines,
     itemList: itemList,
     compactItems: compactItems,
     filledItems: filledItems,
+    fieldMarker: fieldMarker,
+    isItemField: isItemField,
+    encodeItemsForPanel: encodeItemsForPanel,
+    decodeItemsFromPanel: decodeItemsFromPanel,
     hydratePlan: hydratePlan,
     nextTabTarget: nextTabTarget,
     pruneDismissals: pruneDismissals,
