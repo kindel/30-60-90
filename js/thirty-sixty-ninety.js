@@ -1541,6 +1541,7 @@
     var dateEl = dateInputFromEvent(e);
     if (dateEl) {
       this._openDatePickerOnFocus = false;
+      this.closeMenus();
       openDatePicker(dateEl);
       return;
     }

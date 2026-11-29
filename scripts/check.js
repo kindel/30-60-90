@@ -176,7 +176,7 @@ assert(src.indexOf("el.showPicker();") >= 0, "a click asks the date input to ope
 assert(src.indexOf("this._openDatePickerOnFocus") >= 0, "pointer focus on a date control also opens the picker");
 assert(src.indexOf("e.button === 0 && restore") >= 0, "only a primary click opens the picker on focus");
 assert(src.indexOf("e.target.classList.contains(\"tsn-start-date-input\") || e.target.classList.contains(\"tsn-horizon-date-input\")") >= 0, "date keydown stays native so arrows still edit segments");
-assert(src.indexOf("this._openDatePickerOnFocus = false;\n      openDatePicker(dateEl);") >= 0, "date click does not leave the pointer-focus flag armed");
+assert(src.indexOf("this._openDatePickerOnFocus = false;\n      this.closeMenus();\n      openDatePicker(dateEl);") >= 0, "date click clears the flag, closes menus, and opens the picker");
 assert(css.indexOf("::-webkit-calendar-picker-indicator") >= 0, "WebKit date indicator covers the whole control");
 assert(src.indexOf("if (isNarrow()) {") >= 0 && src.indexOf("e.key !== \"Tab\"") >= 0, "narrow Tab does not run the desktop textarea handler");
 assert(src.indexOf("execCommand(\"copy\")") >= 0, "copy falls back to execCommand");
@@ -1302,6 +1302,27 @@ dateEd.onClick({
   }
 });
 assertEqual(horizonDateEl.opened, 1, "click on a horizon date opens the picker");
+dateEd.openMenuOpen = true;
+dateEd.templateMenuOpen = true;
+var closedMenus = 0;
+var origCloseMenus = dateEd.closeMenus;
+dateEd.closeMenus = function () {
+  closedMenus += 1;
+  origCloseMenus.call(dateEd);
+};
+dateEd.onClick({
+  target: {
+    closest: function (sel) {
+      if (sel === "[data-action]") return null;
+      if (sel === ".tsn-start-date-input") return startDateEl;
+      return null;
+    }
+  }
+});
+assertEqual(closedMenus, 1, "a date click closes an open toolbar menu");
+assertEqual(dateEd.openMenuOpen, false, "Open menu is closed when the calendar opens");
+assertEqual(dateEd.templateMenuOpen, false, "Use template is closed when the calendar opens");
+dateEd.closeMenus = origCloseMenus;
 dateEd._pointerRestore = { className: "tsn-start-date-input" };
 dateEd.noteDatePickerPointer({ button: 2 });
 assertEqual(dateEd._openDatePickerOnFocus, false, "right-click does not open the picker on focus");
