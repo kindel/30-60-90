@@ -1540,6 +1540,7 @@
     }
     var dateEl = dateInputFromEvent(e);
     if (dateEl) {
+      this._openDatePickerOnFocus = false;
       openDatePicker(dateEl);
       return;
     }
@@ -1823,7 +1824,10 @@
   ThirtySixtyNinetyEditor.prototype.onKeydown = function (e) {
     if (this.root.querySelector(".tsn-confirm")) return;
     if (e.target.closest && e.target.closest(".tsn-people-panel")) return;
-    if (e.target.classList && (e.target.classList.contains("tsn-start-date-input") || e.target.classList.contains("tsn-horizon-date-input"))) return;
+    if (e.target.classList && (e.target.classList.contains("tsn-start-date-input") || e.target.classList.contains("tsn-horizon-date-input"))) {
+      this._openDatePickerOnFocus = false;
+      return;
+    }
     if (e.target.classList && e.target.classList.contains("tsn-editable") && !e.target.closest(".tsn-cell")) return;
     if (isNarrow()) {
       if (e.target.classList && e.target.classList.contains("tsn-cell-input") && e.key !== "Tab") {
