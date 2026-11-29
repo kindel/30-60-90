@@ -454,6 +454,22 @@ assertEqual(flags.length, 1, "should flag tactic-like criteria");
 assertEqual(flags[0].type, "tactic-like", "tactic-like type");
 assert(flags[0].message.indexOf("tactic") >= 0, "flag message about tactics");
 
+flags = api.pressureTestCell({
+  objective: "",
+  criteria: ["I can name the owners\nMeet the PMs"],
+  tactics: "",
+  status: ""
+});
+assertEqual(flags.length, 1, "Shift+Enter tactic line inside an I can criterion is flagged");
+assertEqual(flags[0].lineIndex, 0, "the flag stays on the parent criterion cell");
+assertEqual(flags[0].text, "Meet the PMs", "the flag names the tactic line, not the whole cell");
+assertEqual(api.pressureTestCell({
+  objective: "",
+  criteria: ["I can name the owners\nI can list segments"],
+  tactics: "",
+  status: ""
+}).length, 0, "Shift+Enter I can lines in one criterion are not flagged");
+
 flags = api.pressureTestCell({ objective: "", criteria: "Attend the all-hands", tactics: "", status: "" });
 assertEqual(flags.length, 1, "should flag Attend");
 
@@ -614,6 +630,9 @@ assertEqual(api.fieldMarker("criteria"), "✓", "criteria use a check mark");
 assertEqual(api.fieldMarker("tactics"), "▪", "tactics use a square bullet");
 assertEqual(JSON.stringify(api.compactItems(["a\nb", "c"])), JSON.stringify(["a\nb", "c"]), "compactItems keeps a newline inside an array item");
 assertEqual(api.compactItems("Meet my team\nMeet my peers").join("|"), "Meet my team|Meet my peers", "a legacy string still splits on newlines");
+assertEqual(api.encodeItemsForPanel(["Listen in on 5 support calls\nMeet with head of Sales", "Read top reviews"]), "Listen in on 5 support calls\n  Meet with head of Sales\nRead top reviews", "panel indents Shift+Enter continuation lines");
+assertEqual(JSON.stringify(api.decodeItemsFromPanel("Listen in on 5 support calls\n  Meet with head of Sales\nRead top reviews")), JSON.stringify(["Listen in on 5 support calls\nMeet with head of Sales", "Read top reviews"]), "opening the panel does not split a Shift+Enter item");
+assertEqual(JSON.stringify(api.decodeItemsFromPanel(api.encodeItemsForPanel(["t1", "t2"]))), JSON.stringify(["t1", "t2"]), "single-line panel items still round-trip as separate cells");
 
 console.log("Testing nextTabTarget...");
 var tabA = { id: "a" };

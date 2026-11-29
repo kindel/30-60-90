@@ -122,6 +122,24 @@
     return "";
   }
 
+  function encodeItemsForPanel(items) {
+    return compactItems(items).map(function (item) {
+      return String(item).replace(/\n/g, "\n  ");
+    }).join("\n");
+  }
+
+  function decodeItemsFromPanel(text) {
+    var items = [];
+    String(text == null ? "" : text).replace(/\r\n/g, "\n").split("\n").forEach(function (line) {
+      if (/^  /.test(line) && items.length) {
+        items[items.length - 1] += "\n" + line.slice(2);
+      } else {
+        items.push(line);
+      }
+    });
+    return compactItems(items);
+  }
+
   function appendMarkedMarkdown(lines, field, value) {
     var mark = fieldMarker(field);
     filledItems(value).forEach(function (item) {
@@ -782,11 +800,13 @@
 
     crits.forEach(function (text, lineIndex) {
       if (isDismissedLine(cell, text, lineIndex)) return;
-      if (lineLooksLikeTactic(text)) {
+      var bad = splitLines(text).filter(function (line) { return lineLooksLikeTactic(line); });
+      if (!bad.length && lineLooksLikeTactic(text)) bad = [text];
+      if (bad.length) {
         flags.push({
           type: "tactic-like",
           lineIndex: lineIndex,
-          text: text,
+          text: bad[0],
           message: "That's a tactic."
         });
       }
@@ -3096,9 +3116,9 @@
     var crit = this.root.querySelector(".tsn-panel-crit");
     var tac = this.root.querySelector(".tsn-panel-tac");
     var st = this.root.querySelector(".tsn-panel-status");
-    if (obj) cell.objective = compactItems(obj.value);
-    if (crit) cell.criteria = compactItems(crit.value);
-    if (tac) cell.tactics = compactItems(tac.value);
+    if (obj) cell.objective = decodeItemsFromPanel(obj.value);
+    if (crit) cell.criteria = decodeItemsFromPanel(crit.value);
+    if (tac) cell.tactics = decodeItemsFromPanel(tac.value);
     if (st) cell.status = st.value;
     pruneDismissals(cell);
     this.touch();
@@ -3456,11 +3476,11 @@
       "</div>" +
       (lensHelp ? '<p class="tsn-panel-help">' + esc(lensHelp) + "</p>" : "") +
       (hHelp ? '<p class="tsn-panel-help">' + esc(hHelp) + "</p>" : "") +
-      '<label>Objective<textarea class="tsn-panel-field tsn-panel-obj" rows="2">' + esc(compactItems(cell.objective).join("\n")) + "</textarea></label>" +
+      '<label>Objective<textarea class="tsn-panel-field tsn-panel-obj" rows="2">' + esc(encodeItemsForPanel(cell.objective)) + "</textarea></label>" +
       "<label>Criteria<div class=\"tsn-panel-note\">" + esc(help.criteria || "") + "</div>" +
-        '<textarea class="tsn-panel-field tsn-panel-crit" rows="4">' + esc(compactItems(cell.criteria).join("\n")) + "</textarea></label>" +
+        '<textarea class="tsn-panel-field tsn-panel-crit" rows="4">' + esc(encodeItemsForPanel(cell.criteria)) + "</textarea></label>" +
       "<label>Tactics<div class=\"tsn-panel-note\">" + esc(help.tactics || "") + "</div>" +
-        '<textarea class="tsn-panel-field tsn-panel-tac" rows="4">' + esc(compactItems(cell.tactics).join("\n")) + "</textarea></label>" +
+        '<textarea class="tsn-panel-field tsn-panel-tac" rows="4">' + esc(encodeItemsForPanel(cell.tactics)) + "</textarea></label>" +
       (this.showStatus ? '<label>Status<textarea class="tsn-panel-field tsn-panel-status" rows="2">' + esc(cell.status) + "</textarea></label>" : "") +
       '<div class="tsn-panel-flags">' + flags.filter(function (f) { return f.type === "tactic-like"; }).map(flagCardHtml).join("") + "</div>" +
       '<div class="tsn-examples">' +
@@ -3509,6 +3529,8 @@
     filledItems: filledItems,
     fieldMarker: fieldMarker,
     isItemField: isItemField,
+    encodeItemsForPanel: encodeItemsForPanel,
+    decodeItemsFromPanel: decodeItemsFromPanel,
     hydratePlan: hydratePlan,
     nextTabTarget: nextTabTarget,
     pruneDismissals: pruneDismissals,
