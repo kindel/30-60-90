@@ -1562,6 +1562,10 @@ console.log("Testing related essays...");
 var card = readJson("card.json");
 var relatedPosts = [
   {
+    title: "Kindness With Dates: The Definitive Guide to a 30-60-90",
+    href: "https://kindel.com/essays/kindness-with-dates/"
+  },
+  {
     title: "Hiring First. Everything Else Second.",
     href: "https://kindel.com/essays/hiring-first-everything-else-second/"
   },
@@ -1644,8 +1648,6 @@ function printHidesSelector(css, selector) {
 ["index.html", "preview.html"].forEach(function (file) {
   var html = fs.readFileSync(path.join(root, file), "utf8");
   assert(html.indexOf(expectedRelated) >= 0, file + " lists the same essays as card.json");
-  assert(html.indexOf("kindness-with-dates") >= 0, file + " comments Kindness With Dates for later");
-  assert(!/href\s*=\s*["'][^"']*kindness-with-dates/i.test(html), file + " does not link Kindness With Dates yet");
   assertEqual(
     JSON.stringify(essayHrefs(html)),
     JSON.stringify(relatedPosts.map(function (p) { return p.href; })),
@@ -1668,7 +1670,6 @@ function printHidesSelector(css, selector) {
 });
 var layout = fs.readFileSync(path.join(root, "layouts/page/thirty-sixty-ninety.html"), "utf8");
 assert(layout.indexOf("app-kit/related.html") >= 0, "host layout prints related essays from the card");
-assert(layout.indexOf("Kindness With Dates") >= 0, "host layout comments Kindness With Dates for later");
 var css = fs.readFileSync(path.join(root, "css/thirty-sixty-ninety.css"), "utf8");
 assert(css.indexOf(".app-related") >= 0, "explainer Related essays uses the CBTO host class");
 assert(css.indexOf("--kld-rust-dark") >= 0, "Related essay links use the host rust-dark token");
