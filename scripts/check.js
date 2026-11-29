@@ -76,14 +76,54 @@ assert(template.seatTitle, "default template has a seat title");
 assertEqual(template.version, 2, "product-senior version is 2");
 assert(engineerTemplate, "engineer-senior template file loaded");
 assertEqual(engineerTemplate.seatTitle, "Senior Software Engineer", "engineer-senior seat title");
-assertEqual(engineerTemplate.version, 2, "engineer-senior version is 2");
+assertEqual(engineerTemplate.version, 3, "engineer-senior version is 3");
 assertEqual(engineerTemplate["function"], "engineering", "engineer-senior is an IC engineering template");
+assertEqual(engineerTemplate.horizons[1].name, "Understand Direction; Start Contributing", "engineer-senior Day 60 name");
+assertEqual(engineerTemplate.horizons[2].name, "Own My Area (Onboarding)", "engineer-senior Day 90 name");
+assertEqual(
+  engineerTemplate.lenses[0].facets.map(function (f) { return f.id; }).join(","),
+  "users,tickets,support,mechanisms",
+  "engineer-senior Customer facets follow the export order"
+);
+assertEqual(engineerTemplate.lenses[0].facets[1].name, "Product", "engineer-senior tickets facet is named Product");
+assertEqual(
+  engineerTemplate.lenses[2].facets.map(function (f) { return f.id; }).join(","),
+  "codebase,architecture,mechanisms",
+  "engineer-senior Technical drops Delivery"
+);
+var orgMech = engineerTemplate.lenses[3].facets.find(function (f) { return f.id === "mechanisms"; });
+assertEqual(
+  orgMech.cells.d30.example.criteria[0],
+  "I can name the company's 14 leadership principles\nI can name when and how performance reviews happen",
+  "Organization Mechanisms Day 30 criteria has no stray newline after 14"
+);
+assertEqual(orgMech.cells.d60.example.objective.length, 2, "Organization Mechanisms Day 60 has two objectives");
+assertEqual(orgMech.cells.d60.example.criteria.length, 2, "Organization Mechanisms Day 60 drops the truncated I ca criterion");
+assertEqual(orgMech.cells.d60.example.tactics.length, 2, "Organization Mechanisms Day 60 has two tactics");
+var engineerSrc = JSON.stringify(engineerTemplate);
+[
+  "Zzyywig",
+  "Wzzywig",
+  "Zzywing",
+  "measurments",
+  "Inroduce",
+  "signficant",
+  "requried",
+  "Disucss",
+  "recruting"
+].forEach(function (typo) {
+  assert(engineerSrc.indexOf(typo) < 0, "engineer-senior does not keep " + typo);
+});
+assert(engineerSrc.indexOf("Zzywig") >= 0, "engineer-senior keeps the Zzywig placeholder");
+
 function hasItems(value) {
   if (Array.isArray(value)) return value.some(function (v) { return String(v || "").trim(); });
   return String(value || "").trim().length > 0;
 }
 
-function assertTemplateExamples(t) {
+function assertTemplateExamples(t, opts) {
+  opts = opts || {};
+  var allowEmpty = !!opts.allowEmpty;
   var lensIds = {};
   t.lenses.forEach(function (lens) {
     lensIds[lens.id] = true;
@@ -94,11 +134,18 @@ function assertTemplateExamples(t) {
     ["d30", "d60", "d90"].forEach(function (hid) {
       (lens.facets || []).forEach(function (facet) {
         var ex = facet.cells && facet.cells[hid] && facet.cells[hid].example;
-        assert(ex && String(ex.objective || "").trim(), t.id + "/" + lens.id + "/" + facet.id + "/" + hid + " needs an example objective");
-        assert(ex && Array.isArray(ex.criteria) && hasItems(ex.criteria), t.id + "/" + lens.id + "/" + facet.id + "/" + hid + " needs example criteria as an array");
-        assert(ex && Array.isArray(ex.tactics) && hasItems(ex.tactics), t.id + "/" + lens.id + "/" + facet.id + "/" + hid + " needs example tactics as an array");
+        var where = t.id + "/" + lens.id + "/" + facet.id + "/" + hid;
+        assert(ex, where + " needs an example object");
+        if (!allowEmpty) {
+          assert(hasItems(ex.objective), where + " needs an example objective");
+          assert(Array.isArray(ex.criteria) && hasItems(ex.criteria), where + " needs example criteria as an array");
+          assert(Array.isArray(ex.tactics) && hasItems(ex.tactics), where + " needs example tactics as an array");
+        } else {
+          if (ex.criteria != null) assert(Array.isArray(ex.criteria), where + " criteria is an array");
+          if (ex.tactics != null) assert(Array.isArray(ex.tactics), where + " tactics is an array");
+        }
         (ex.criteria || []).forEach(function (line) {
-          assert(!api.lineLooksLikeTactic(line), t.id + "/" + lens.id + "/" + facet.id + "/" + hid + " criterion is not a tactic: " + JSON.stringify(line));
+          assert(!api.lineLooksLikeTactic(line), where + " criterion is not a tactic: " + JSON.stringify(line));
         });
       });
     });
@@ -109,7 +156,7 @@ function assertTemplateExamples(t) {
 }
 
 assertTemplateExamples(template);
-assertTemplateExamples(engineerTemplate);
+assertTemplateExamples(engineerTemplate, { allowEmpty: true });
 
 var bundle = api.getBundle();
 assert(bundle, "bundle should load");
@@ -396,9 +443,17 @@ var engApplied = api.applyTemplateToPlan(api.createNewPlan({ startDate: "2024-06
 assertEqual(engApplied.seat.title, "Senior Software Engineer", "applying engineer-senior sets the seat title");
 assertEqual(engApplied.template.id, "engineer-senior", "applying engineer-senior records the id");
 assertEqual(engApplied.lenses[2].facets[0].id, "codebase", "engineer-senior Technical starts with the codebase");
-assertObjs(engApplied.lenses[2].facets[0].cells.d30, "Ship a first change", "engineer-senior ships a first change by Day 30");
+assertObjs(engApplied.lenses[2].facets[0].cells.d30, "Know where all the big pieces of Zzywig are", "engineer-senior Day 30 codebase objective comes from the export");
 assertEqual(engApplied.seat.family, "engineering", "applying engineer-senior does not stamp pm");
-assertEqual(api.createNewPlan({ template: engineerTemplate, startDate: "2024-06-01" }).seat.family, "engineering", "a new engineer plan stamps family engineering");
+var engFresh = api.createNewPlan({ template: engineerTemplate, startDate: "2024-06-01" });
+assertEqual(engFresh.seat.family, "engineering", "a new engineer plan stamps family engineering");
+assertEqual(engFresh.horizons[1].name, "Understand Direction; Start Contributing", "a new engineer plan uses the edited Day 60 name");
+assertEqual(engFresh.horizons[2].name, "Own My Area (Onboarding)", "a new engineer plan uses the edited Day 90 name");
+assertEqual(engFresh.template.version, 3, "a new engineer plan stamps template version 3");
+assertEqual(engFresh.person.name, "", "a new engineer plan does not invent a hire name");
+assertEqual(engFresh.manager.name, "", "a new engineer plan does not invent a manager name");
+assertEqual(engFresh.include180, false, "a new engineer plan keeps include180 off");
+assertEqual(engFresh.startDate, "2024-06-01", "a new engineer plan keeps the given start date");
 assertEqual(api.pressureTestPlan(engApplied).length, 0, "engineer-senior examples do not trip Plan check");
 
 console.log("Testing createNewPlan with 180 days...");
@@ -1704,7 +1759,10 @@ assertEqual(JSON.stringify(tacCell.tactics), JSON.stringify(["Talk to support\nR
 var vpPlan = api.createNewPlan({ startDate: "2024-06-01" });
 var engPlan = api.createNewPlan({ template: engineerTemplate, startDate: "2024-06-01" });
 assertEqual(objItems(vpPlan.lenses[3].facets[0].cells.d30).length, 1, "VP of Product People still has one template objective");
-assertEqual(objItems(engPlan.lenses[2].facets[0].cells.d30).join(""), "Ship a first change", "Senior Software Engineer template objectives stay single-line");
+assertEqual(objItems(engPlan.lenses[2].facets[0].cells.d30).join(""), "Know where all the big pieces of Zzywig are", "Senior Software Engineer Day 30 codebase objective stays one line");
+assertEqual(objItems(engPlan.lenses[3].facets[1].cells.d60).length, 1, "Mentoring Day 60 keeps two lines in one objective");
+assert(objItems(engPlan.lenses[3].facets[1].cells.d60)[0].indexOf("\n") >= 0, "Mentoring Day 60 objective uses a soft newline");
+assertEqual(objItems(engPlan.lenses[3].facets[2].cells.d60).length, 2, "Organization Mechanisms Day 60 has two objectives");
 assertEqual(api.pressureTestPlan(vpPlan).length, 0, "VP of Product examples still pass Plan check");
 assertEqual(api.pressureTestPlan(engPlan).length, 0, "Senior Software Engineer examples still pass Plan check");
 
