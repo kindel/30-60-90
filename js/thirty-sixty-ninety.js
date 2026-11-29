@@ -1426,6 +1426,10 @@
         !!actionEl ||
         !!e.target.closest(".tsn-flag-card");
       self._pointerRestore = self.pointerRestoreFromEvent(e);
+      self._openDatePickerOnFocus = !!(self._pointerRestore && (
+        self._pointerRestore.className === "tsn-start-date-input" ||
+        self._pointerRestore.className === "tsn-horizon-date-input"
+      ));
     }, true);
     this.root.addEventListener("mouseup", function (e) { self.notePointerRestoreCaret(e); }, true);
     this.root.addEventListener("mousedown", function (e) { self.onCellMouseDown(e); });
@@ -1495,11 +1499,43 @@
     this.startEdit(selFromEl(cell), { selectAll: true });
   };
 
+  function isDateControl(el) {
+    return !!(el && el.classList && (
+      el.classList.contains("tsn-start-date-input") ||
+      el.classList.contains("tsn-horizon-date-input")
+    ));
+  }
+
+  function dateInputFromEvent(e) {
+    var t = e && e.target;
+    if (!t || !t.closest) return null;
+    if (isDateControl(t)) return t;
+    return t.closest(".tsn-start-date-input") ||
+      t.closest(".tsn-horizon-date-input") ||
+      (t.closest(".tsn-start-wrap") && t.closest(".tsn-start-wrap").querySelector(".tsn-start-date-input")) ||
+      (t.closest(".tsn-h-date") && t.closest(".tsn-h-date").querySelector(".tsn-horizon-date-input"));
+  }
+
+  function openDatePicker(el) {
+    if (!el || typeof el.showPicker !== "function") return false;
+    try {
+      el.showPicker();
+      return true;
+    } catch (err) {
+      return false;
+    }
+  }
+
   ThirtySixtyNinetyEditor.prototype.onClick = function (e) {
     var actionEl = e.target.closest("[data-action]");
     if (actionEl && this.root.contains(actionEl)) {
       var action = actionEl.getAttribute("data-action");
       this.handleAction(action, e, actionEl);
+      return;
+    }
+    var dateEl = dateInputFromEvent(e);
+    if (dateEl) {
+      openDatePicker(dateEl);
       return;
     }
     if (e.target.closest(".tsn-open-menu") || e.target.closest(".tsn-open-wrap")) return;
@@ -1812,6 +1848,11 @@
   };
 
   ThirtySixtyNinetyEditor.prototype.onFocusIn = function (e) {
+    if (this._openDatePickerOnFocus) {
+      this._openDatePickerOnFocus = false;
+      var dateEl = dateInputFromEvent(e);
+      if (dateEl) openDatePicker(dateEl);
+    }
     var cell = e.target.closest(".tsn-cell");
     if (!cell) return;
     if (e.target.classList.contains("tsn-cell-input")) {
@@ -3553,6 +3594,8 @@
     isUntouchedEmptyDraft: isUntouchedEmptyDraft,
     readStoredDraft: readStoredDraft,
     stampPlanVersion: stampPlanVersion,
+    openDatePicker: openDatePicker,
+    dateInputFromEvent: dateInputFromEvent,
     VERSION: VERSION,
     STORE_KEYS: STORE_KEYS,
     NARROW_MAX_PX: NARROW_MAX_PX

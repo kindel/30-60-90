@@ -170,6 +170,12 @@ assert(src.indexOf('className: "tsn-facet-name"') >= 0, "blur restore covers a f
 assert(src.indexOf('className: "tsn-start-date-input"') >= 0, "blur restore covers the start date");
 assert(src.indexOf('className: "tsn-horizon-date-input"') >= 0, "blur restore covers a horizon date");
 assert(src.indexOf("notePointerRestoreCaret") >= 0, "blur restore records the caret in name and date inputs");
+assert(src.indexOf("function openDatePicker") >= 0, "date controls share a showPicker helper");
+assert(src.indexOf("typeof el.showPicker !== \"function\"") >= 0, "showPicker is skipped when the browser has none");
+assert(src.indexOf("el.showPicker();") >= 0, "a click asks the date input to open its picker");
+assert(src.indexOf("this._openDatePickerOnFocus") >= 0, "pointer focus on a date control also opens the picker");
+assert(src.indexOf("e.target.classList.contains(\"tsn-start-date-input\") || e.target.classList.contains(\"tsn-horizon-date-input\")") >= 0, "date keydown stays native so arrows still edit segments");
+assert(css.indexOf("::-webkit-calendar-picker-indicator") >= 0, "WebKit date indicator covers the whole control");
 assert(src.indexOf("if (isNarrow()) {") >= 0 && src.indexOf("e.key !== \"Tab\"") >= 0, "narrow Tab does not run the desktop textarea handler");
 assert(src.indexOf("execCommand(\"copy\")") >= 0, "copy falls back to execCommand");
 assert(src.indexOf("this._clip") < 0, "unread _clip is gone");
@@ -1212,6 +1218,77 @@ assertEqual(hireCaret.range, "2:2", "blur restore puts the caret back in the hir
 caretEd._pointerRestore = { className: "tsn-person-name" };
 caretEd.notePointerRestoreCaret({ target: { selectionStart: 4, selectionEnd: 4 } });
 assertEqual(caretEd._pointerRestore.start, 4, "mouseup records the caret in a name or date input");
+
+console.log("Testing date picker opens from a click anywhere on the control...");
+var picker = { calls: 0, showPicker: function () { this.calls += 1; } };
+assert(api.openDatePicker(picker), "showPicker is used when present");
+assertEqual(picker.calls, 1, "openDatePicker calls showPicker once");
+assert(!api.openDatePicker({}), "missing showPicker is a no-op");
+assert(!api.openDatePicker({
+  showPicker: function () { throw new Error("blocked"); }
+}), "showPicker errors are swallowed");
+
+function fakeDateInput(className) {
+  var el = {
+    classList: { contains: function (n) { return n === className; } },
+    opened: 0,
+    showPicker: function () { el.opened += 1; },
+    closest: function (sel) {
+      if (sel === "." + className) return el;
+      return null;
+    },
+    querySelector: function () { return null; }
+  };
+  return el;
+}
+var startDateEl = fakeDateInput("tsn-start-date-input");
+assert(api.dateInputFromEvent({ target: startDateEl }) === startDateEl, "the start date input is found from a click on itself");
+var dateEd = makeEditor(editorPlan);
+dateEd.onClick({
+  target: {
+    closest: function (sel) {
+      if (sel === "[data-action]") return null;
+      if (sel === ".tsn-start-date-input") return startDateEl;
+      return null;
+    }
+  }
+});
+assertEqual(startDateEl.opened, 1, "click on the start date opens the picker");
+startDateEl.opened = 0;
+dateEd._openDatePickerOnFocus = false;
+dateEd.onFocusIn({
+  target: {
+    closest: function (sel) {
+      if (sel === ".tsn-cell") return null;
+      if (sel === ".tsn-start-date-input") return startDateEl;
+      return null;
+    }
+  }
+});
+assertEqual(startDateEl.opened, 0, "keyboard focus does not open the picker");
+dateEd._openDatePickerOnFocus = true;
+dateEd.onFocusIn({
+  target: {
+    closest: function (sel) {
+      if (sel === ".tsn-cell") return null;
+      if (sel === ".tsn-start-date-input") return startDateEl;
+      return null;
+    }
+  }
+});
+assertEqual(startDateEl.opened, 1, "pointer focus opens the picker");
+assertEqual(dateEd._openDatePickerOnFocus, false, "pointer focus flag clears after use");
+var horizonDateEl = fakeDateInput("tsn-horizon-date-input");
+dateEd.onClick({
+  target: {
+    closest: function (sel) {
+      if (sel === "[data-action]") return null;
+      if (sel === ".tsn-horizon-date-input") return horizonDateEl;
+      return null;
+    }
+  }
+});
+assertEqual(horizonDateEl.opened, 1, "click on a horizon date opens the picker");
 
 var origMatchMedia = window.matchMedia;
 window.matchMedia = function () { return { matches: true }; };
