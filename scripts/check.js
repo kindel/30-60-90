@@ -18,6 +18,15 @@ eval(src);
 
 var api = globalThis.kindel3090;
 
+function objItems(cell) {
+  return api.compactItems(cell && cell.objective);
+}
+
+function assertObjs(cell, expected, msg) {
+  var want = Array.isArray(expected) ? expected : [expected];
+  assertEqual(JSON.stringify(objItems(cell)), JSON.stringify(want), msg);
+}
+
 function assert(cond, msg) {
   if (!cond) {
     console.error("FAIL:", msg);
@@ -64,7 +73,7 @@ manifest.templates.forEach(function (entry) {
 });
 assert(template, "default template file loaded");
 assert(template.seatTitle, "default template has a seat title");
-assertEqual(template.version, 2, "product-senior version is 2 so older empty drafts refresh");
+assertEqual(template.version, 3, "product-senior version is 3 so older empty drafts refresh");
 assert(engineerTemplate, "engineer-senior template file loaded");
 assertEqual(engineerTemplate.seatTitle, "Senior Software Engineer", "engineer-senior seat title");
 assertEqual(engineerTemplate.version, 2, "engineer-senior version is 2");
@@ -169,9 +178,10 @@ assert(src.indexOf("slotHasBody") < 0, "import does not guess format from extra 
 assert(src.indexOf('e.target.closest(".tsn-cell")') >= 0, "paste outside the grid does not overwrite the selected cell");
 assert(src.indexOf("if (e.target.closest && e.target.closest(\"[data-action]\")) return;") >= 0, "grid shortcuts ignore toolbar buttons");
 assert(src.indexOf("this.onFlagKeydown(e)") >= 0, "amber redirect actions have a keyboard path");
-assert(src.indexOf('if (field === "objective" || field === "status") return;') >= 0, "objective and status textarea paste stays native");
-assert(src.indexOf("sel.field === \"objective\" || sel.field === \"status\"") >= 0, "selected objective and status paste keep the full text");
-assertEqual(api.VERSION, 2, "plan schema version is 2");
+assert(src.indexOf('if (field === "status") return;') >= 0, "status textarea paste stays native");
+assert(src.indexOf("sel.field === \"status\"") >= 0, "selected status paste keeps the full text");
+assert(src.indexOf("isItemField(sel.field) && lines.length > 1") >= 0, "objective paste splits lines into cells like criteria");
+assertEqual(api.VERSION, 3, "plan schema version is 3");
 assert(src.indexOf('data-action="use-template-menu"') >= 0, "toolbar has a template dropdown");
 assert(src.indexOf('aria-haspopup="menu"') >= 0, "template dropdown is a menu for the keyboard");
 assert(src.indexOf("templateDisplayName") >= 0, "dropdown lists templates by display name");
@@ -196,7 +206,7 @@ var plan = api.createNewPlan({
   include180: false
 });
 
-assertEqual(plan.version, 2, "new plans write schema version 2");
+assertEqual(plan.version, 3, "new plans write schema version 3");
 assert(plan.kind === "kindel.30-60-90", "kind should be kindel.30-60-90");
 assertEqual(plan.seat.title, "VP Product", "seat title");
 assertEqual(plan.seat.family, "pm", "seat family");
@@ -238,36 +248,43 @@ plan.lenses.forEach(function (lens) {
   assert(lens.facets.some(function (f) { return f.name === "Mechanisms"; }), lens.id + " has a Mechanisms facet");
 });
 var customerMech = plan.lenses[0].facets[2].cells.d30;
-assertEqual(customerMech.objective, "Learn the signal", "customer Mechanisms d30 objective");
+assertObjs(customerMech, "Learn current customer engagement mechanisms", "customer Mechanisms d30 objective");
 assert(customerMech.tactics.some(function (t) { return t.indexOf("customer-signal") >= 0; }), "customer Mechanisms cites a weekly signal review");
 var businessMech = plan.lenses[1].facets[2].cells.d30;
 assert(businessMech.tactics.some(function (t) { return t.indexOf("MBR") >= 0; }), "business Mechanisms cites the monthly business review");
 var techMech = plan.lenses[2].facets[2].cells.d30;
 assert(techMech.tactics.some(function (t) { return t.indexOf("architecture review") >= 0; }), "technical Mechanisms cites an architecture review");
 var orgMech = plan.lenses[3].facets[1].cells;
-assertEqual(orgMech.d30.objective, "Learn how we hire", "org Mechanisms d30 is hiring");
+assertObjs(orgMech.d30, "Learn how we hire", "org Mechanisms d30 is hiring");
 assert(orgMech.d30.criteria[0].indexOf("req process") >= 0, "org Mechanisms d30 covers the req process");
-assertEqual(orgMech.d60.objective, "Define the hiring plan", "org Mechanisms d60 is the hiring plan");
+assertObjs(orgMech.d60, "Define the hiring plan", "org Mechanisms d60 is the hiring plan");
 assert(orgMech.d60.criteria[0].indexOf("backwards from the plan") >= 0, "org Mechanisms d60 works backwards from the plan");
-assertEqual(orgMech.d90.objective, "Post the roles", "org Mechanisms d90 is posting roles");
+assertObjs(orgMech.d90, "Post the roles", "org Mechanisms d90 is posting roles");
 assert(orgMech.d90.criteria[0].indexOf("Three Sr. Manager PM roles are posted") >= 0, "org Mechanisms d90 posts three Sr Mgr PM roles");
 assert(orgMech.d90.tactics.indexOf("Post Sr Mgr PM roles") >= 0, "org Mechanisms d90 posts the roles");
 assert(orgMech.d90.tactics.indexOf("Train the interview loop") >= 0, "org Mechanisms d90 trains the loop");
 
 var endUsersD30 = plan.lenses[0].facets[0].cells.d30;
-assertEqual(endUsersD30.objective, template.lenses[0].facets[0].cells.d30.example.objective, "new plan copies example objective");
+assertObjs(endUsersD30, template.lenses[0].facets[0].cells.d30.example.objective, "new plan copies example objective");
+assert(Array.isArray(endUsersD30.objective), "new plan stores objectives as an array");
 assertEqual(JSON.stringify(endUsersD30.criteria), JSON.stringify(template.lenses[0].facets[0].cells.d30.example.criteria), "new plan copies example criteria");
 assertEqual(JSON.stringify(endUsersD30.tactics), JSON.stringify(template.lenses[0].facets[0].cells.d30.example.tactics), "new plan copies example tactics");
 assert(Array.isArray(endUsersD30.criteria), "new plan stores criteria as an array");
 assert(Array.isArray(endUsersD30.tactics), "new plan stores tactics as an array");
 assert(endUsersD30.tactics.length >= 2, "template tactics split into individual items");
+assertEqual(endUsersD30.tactics[0], "Listen in on 5 support calls\nMeet with head of Sales", "End users d30 keeps a Shift+Enter tactic as one item");
+assertObjs(endUsersD30, "Know who buys our products", "End users d30 uses Tig's objective");
+var peopleD60 = plan.lenses[3].facets[0].cells.d60;
+assert(peopleD60.criteria.some(function (c) { return c.indexOf("upleveled") >= 0; }), "People d60 names roles that need to be upleveled");
+assert(!peopleD60.criteria.some(function (c) { return /uplelveld/.test(c); }), "People d60 does not keep the uplelveld typo");
+assert(peopleD60.tactics.indexOf("Do a talent deep dive with each of my directs") >= 0, "People d60 includes the talent deep dive");
 assert(api.planHasCellContent(plan), "filled new plan has cell content");
 
 ["d30", "d60", "d90"].forEach(function (hid) {
   plan.lenses.forEach(function (lens) {
     lens.facets.forEach(function (facet) {
       var cell = facet.cells[hid];
-      assert(cell && cell.objective && api.filledItems(cell.criteria).length && api.filledItems(cell.tactics).length,
+      assert(cell && api.filledItems(cell.objective).length && api.filledItems(cell.criteria).length && api.filledItems(cell.tactics).length,
         lens.id + "/" + facet.id + "/" + hid + " is filled from the template");
     });
   });
@@ -370,13 +387,13 @@ assertEqual(applied.template.id, "product-senior", "apply records the template i
 assertEqual(applied.template.version, template.version, "apply records the template version");
 assert(!applied.startedBlank, "apply clears startedBlank");
 assertEqual(applied.seat.title, template.seatTitle, "apply uses the template seat title");
-assertEqual(applied.lenses[0].facets[0].cells.d30.objective, template.lenses[0].facets[0].cells.d30.example.objective, "apply copies example objectives");
+assertObjs(applied.lenses[0].facets[0].cells.d30, template.lenses[0].facets[0].cells.d30.example.objective, "apply copies example objectives");
 
 var engApplied = api.applyTemplateToPlan(api.createNewPlan({ startDate: "2024-06-01" }), engineerTemplate);
 assertEqual(engApplied.seat.title, "Senior Software Engineer", "applying engineer-senior sets the seat title");
 assertEqual(engApplied.template.id, "engineer-senior", "applying engineer-senior records the id");
 assertEqual(engApplied.lenses[2].facets[0].id, "codebase", "engineer-senior Technical starts with the codebase");
-assertEqual(engApplied.lenses[2].facets[0].cells.d30.objective, "Ship a first change", "engineer-senior ships a first change by Day 30");
+assertObjs(engApplied.lenses[2].facets[0].cells.d30, "Ship a first change", "engineer-senior ships a first change by Day 30");
 assertEqual(engApplied.seat.family, "engineering", "applying engineer-senior does not stamp pm");
 assertEqual(api.createNewPlan({ template: engineerTemplate, startDate: "2024-06-01" }).seat.family, "engineering", "a new engineer plan stamps family engineering");
 assertEqual(api.pressureTestPlan(engApplied).length, 0, "engineer-senior examples do not trip Plan check");
@@ -411,7 +428,8 @@ var v1Customer = v1.lenses.find(function (l) { return l.id === "customer"; });
 assert(v1Customer.facets.some(function (f) { return f.name === "End-customer"; }), "v1 facets preserved");
 assert(typeof v1.lenses[0].facets[0].cells.d30.criteria === "string", "v1 stores criteria as a string");
 var migrated = api.hydratePlan(JSON.parse(JSON.stringify(v1)));
-assertEqual(migrated.version, 2, "opening a v1 file migrates it to schema 2");
+assertEqual(migrated.version, 3, "opening a v1 file migrates it to schema 3");
+assert(Array.isArray(migrated.lenses[0].facets[0].cells.d30.objective), "migrated v1 objective becomes an array");
 assert(Array.isArray(migrated.lenses[0].facets[0].cells.d30.criteria), "migrated v1 criteria become an array");
 assert(migrated.lenses[0].facets[0].cells.d30.criteria.length >= 1, "migrated v1 criteria keep their text");
 var tooNew = JSON.parse(JSON.stringify(plan));
@@ -419,7 +437,7 @@ tooNew.version = 99;
 assert(!api.validatePlan(tooNew).valid, "a future schema version is rejected");
 var stamped = JSON.parse(JSON.stringify(v1));
 api.stampPlanVersion(stamped);
-assertEqual(stamped.version, 2, "saves stamp schema version 2");
+assertEqual(stamped.version, 3, "saves stamp schema version 3");
 
 console.log("Testing pressureTestCell...");
 function flagTypes(flags) {
@@ -591,6 +609,11 @@ assertEqual(api.splitLines("-5% churn").join("|"), "-5% churn", "leading minus i
 assertEqual(api.splitLines("- cut churn").join("|"), "cut churn", "dash plus space is a bullet");
 assertEqual(api.splitLines("✓ I can name them").join("|"), "I can name them", "check bullet strips");
 assertEqual(api.splitLines("▪ Ride support calls").join("|"), "Ride support calls", "square bullet strips");
+assertEqual(api.fieldMarker("objective"), "✓", "objectives use a check mark");
+assertEqual(api.fieldMarker("criteria"), "✓", "criteria use a check mark");
+assertEqual(api.fieldMarker("tactics"), "▪", "tactics use a square bullet");
+assertEqual(JSON.stringify(api.compactItems(["a\nb", "c"])), JSON.stringify(["a\nb", "c"]), "compactItems keeps a newline inside an array item");
+assertEqual(api.compactItems("Meet my team\nMeet my peers").join("|"), "Meet my team|Meet my peers", "a legacy string still splits on newlines");
 
 console.log("Testing nextTabTarget...");
 var tabA = { id: "a" };
@@ -693,7 +716,8 @@ oldShape.lenses[0].facets[0].cells.d30 = {
 api.hydratePlan(oldShape);
 assertEqual(JSON.stringify(oldShape.lenses[0].facets[0].cells.d30.criteria), JSON.stringify(["I can name them", "I can list segments"]), "hydrate splits string criteria");
 assertEqual(JSON.stringify(oldShape.lenses[0].facets[0].cells.d30.tactics), JSON.stringify(["Ride calls", "Read reviews"]), "hydrate splits string tactics");
-assertEqual(oldShape.version, 2, "hydrating string cells stamps schema version 2");
+assertEqual(oldShape.version, 3, "hydrating string cells stamps schema version 3");
+assertEqual(JSON.stringify(oldShape.lenses[0].facets[0].cells.d30.objective), JSON.stringify(["Know users"]), "hydrate lifts a string objective into an array");
 
 var oldDraftStore = {};
 var oldDraft = api.createNewPlan({ seatTitle: "Role", startDate: "2024-06-01" });
@@ -718,6 +742,7 @@ assert(md.indexOf("**Hire:** Jane Doe") >= 0, "markdown has person");
 assert(md.indexOf("## Customer") >= 0, "markdown has Customer lens");
 assert(md.indexOf("### End users") >= 0, "markdown has End users facet");
 assert(md.indexOf("Understand the customer") >= 0, "markdown has objective");
+assert(md.indexOf("✓ Understand the customer") >= 0, "markdown marks a single objective with a check");
 assert(md.indexOf("✓ I can name the top 5 customer segments") >= 0, "markdown has ✓ criteria");
 assert(md.indexOf("▪ Review customer data") >= 0, "markdown has ▪ tactics");
 assert(md.indexOf("**Status:**") < 0, "markdown omits Status by default");
@@ -772,7 +797,7 @@ var origFacet = plan.lenses[0].facets[0];
 var importedLens = imported.lenses.find(function (l) { return l.id === "customer"; });
 var importedFacet = importedLens.facets.find(function (f) { return f.name === origFacet.name; });
 assert(importedFacet, "imported has matching facet");
-assertEqual(importedFacet.cells.d30.objective, origFacet.cells.d30.objective, "objective preserved in round-trip");
+assertEqual(JSON.stringify(objItems(importedFacet.cells.d30)), JSON.stringify(objItems(origFacet.cells.d30)), "objective preserved in round-trip");
 assertEqual(JSON.stringify(importedFacet.cells.d30.criteria), JSON.stringify(origFacet.cells.d30.criteria), "criteria preserved in round-trip");
 assertEqual(JSON.stringify(importedFacet.cells.d30.tactics), JSON.stringify(origFacet.cells.d30.tactics), "tactics preserved in round-trip");
 assertEqual(data[2][1], origFacet.name, "first slot row names the facet");
@@ -803,7 +828,7 @@ var customerLens = historicalPlan.lenses.find(function (l) { return l.id === "cu
 assert(customerLens.facets.length >= 2, "customer lens has facets");
 var endUsersFacet = customerLens.facets.find(function (f) { return f.name === "End users"; });
 assert(endUsersFacet, "has End users facet");
-assertEqual(endUsersFacet.cells.d30.objective, "Know users", "historical objective imported");
+assertObjs(endUsersFacet.cells.d30, "Know users", "historical objective imported");
 assertEqual(JSON.stringify(endUsersFacet.cells.d30.criteria), JSON.stringify(["I can list users"]), "historical criteria imported as an array");
 
 console.log("Testing historical import with 3-column format (no status)...");
@@ -820,7 +845,7 @@ var plan3Col = api.importXlsx(wb3);
 assert(plan3Col.lenses.length === 4, "3-col import has 4 lenses");
 var cust3 = plan3Col.lenses.find(function (l) { return l.id === "customer"; });
 var users3 = cust3.facets.find(function (f) { return f.name === "Users"; });
-assertEqual(users3.cells.d30.objective, "Know them", "3-col objective");
+assertObjs(users3.cells.d30, "Know them", "3-col objective");
 assertEqual(users3.cells.d30.status, "", "3-col status is empty (no column)");
 
 console.log("Testing XLSX blank criterion slot round-trip...");
@@ -990,7 +1015,7 @@ startEd.plan.lenses.forEach(function (lens) {
   lens.facets.forEach(function (facet) {
     Object.keys(facet.cells || {}).forEach(function (hid) {
       var cell = facet.cells[hid];
-      assert(!cell.objective && !(cell.criteria && cell.criteria.some(Boolean)) && !(cell.tactics && cell.tactics.some(Boolean)),
+      assert(!api.filledItems(cell.objective).length && !(cell.criteria && cell.criteria.some(Boolean)) && !(cell.tactics && cell.tactics.some(Boolean)),
         "Start blank clears " + lens.id + "/" + facet.id + "/" + hid);
     });
   });
@@ -1196,7 +1221,7 @@ copyEd.copySelected({
   clipboardData: { setData: function (type, value) { if (type === "text/plain") clipText = value; } },
   preventDefault: function () { copyEd._copyPrevented = true; }
 });
-assertEqual(clipText, copyEd.plan.lenses[0].facets[0].cells.d30.objective, "copy writes clipboardData");
+assertEqual(clipText, objItems(copyEd.plan.lenses[0].facets[0].cells.d30)[0], "copy writes clipboardData");
 assert(copyEd._copyPrevented, "copy with clipboardData prevents the native empty copy");
 var execLog = [];
 var priorDoc = global.document;
@@ -1245,7 +1270,7 @@ pasteEd.render = function () {};
 pasteEd.focusSelected = function () {};
 pasteEd.sel = firstCoord(pasteEd.plan, "objective", 0);
 pasteEd.pasteIntoSel("para one\n\npara two");
-assertEqual(pasteEd.plan.lenses[0].facets[0].cells.d30.objective, "para one\n\npara two", "objective paste keeps both paragraphs");
+assertObjs(pasteEd.plan.lenses[0].facets[0].cells.d30, ["para one", "para two"], "objective paste splits paragraphs into cells");
 pasteEd.sel = firstCoord(pasteEd.plan, "status", 0);
 pasteEd.showStatus = true;
 pasteEd.pasteIntoSel("status a\nstatus b");
@@ -1273,11 +1298,14 @@ var pasteHost = {
   pasteIntoSel: function () { pasteCalls += 1; }
 };
 Editor.prototype.onPaste.call(pasteHost, pasteEvent("objective", "keep\nme"));
-assertEqual(pastePrevented, 0, "objective textarea paste does not preventDefault");
-assertEqual(pasteCalls, 0, "objective textarea paste does not overwrite the cell");
+assertEqual(pastePrevented, 1, "objective textarea paste of two lines is intercepted");
+assertEqual(pasteCalls, 1, "objective textarea paste of two lines splits into cells");
+pastePrevented = 0;
+pasteCalls = 0;
 pasteHost.sel = { field: "status" };
 Editor.prototype.onPaste.call(pasteHost, pasteEvent("status", "a\nb"));
 assertEqual(pastePrevented, 0, "status textarea paste stays native");
+assertEqual(pasteCalls, 0, "status textarea paste does not overwrite the cell");
 pasteHost.sel = { field: "criteria" };
 Editor.prototype.onPaste.call(pasteHost, pasteEvent("criteria", "c1\nc2"));
 assertEqual(pastePrevented, 1, "criteria multiline paste is intercepted");
@@ -1399,12 +1427,12 @@ pendingEd.notePendingEdit("typed but not committed");
 assert(pendingEd._pendingDirty, "typing a cell marks pending dirty for beforeunload");
 assert(draftStore[api.STORE_KEYS[0]], "pending edit writes a draft snapshot");
 var pendingSnap = JSON.parse(draftStore[api.STORE_KEYS[0]]);
-assertEqual(pendingSnap.lenses[0].facets[0].cells.d30.objective, "typed but not committed", "draft snapshot has the typed text");
-assertEqual(pendingEd.plan.lenses[0].facets[0].cells.d30.objective, originalObj, "live plan stays unchanged until commit");
+assertObjs(pendingSnap.lenses[0].facets[0].cells.d30, "typed but not committed", "draft snapshot has the typed text");
+assertEqual(JSON.stringify(pendingEd.plan.lenses[0].facets[0].cells.d30.objective), JSON.stringify(originalObj), "live plan stays unchanged until commit");
 pendingEd.cancelEdit();
 assertEqual(pendingEd._pendingDirty, false, "Esc clears pending dirty");
 assertEqual(pendingEd.editing, false, "Esc ends the edit");
-assertEqual(pendingEd.plan.lenses[0].facets[0].cells.d30.objective, originalObj, "Esc does not commit typed text");
+assertEqual(JSON.stringify(pendingEd.plan.lenses[0].facets[0].cells.d30.objective), JSON.stringify(originalObj), "Esc does not commit typed text");
 global.localStorage = prevStorage;
 
 var queued = [];
@@ -1433,7 +1461,7 @@ dlgEd.onFocusOut({
   relatedTarget: null
 });
 assertEqual(dlgEd.editing, false, "blur commits before the deferred render");
-assertEqual(dlgEd.plan.lenses[0].facets[0].cells.d30.objective, "typed in cell", "blur writes the typed value");
+assertObjs(dlgEd.plan.lenses[0].facets[0].cells.d30, "typed in cell", "blur writes the typed value");
 queued.forEach(function (fn) { fn(); });
 assertEqual(dlgRendered, 0, "blur does not render while a confirm dialog is open");
 assert(dlgEd._blurRefreshWaiting, "refresh waits until the dialog closes");
@@ -1492,7 +1520,7 @@ replaceEd.sel = firstCoord(replaceEd.plan, "objective", 0);
 replaceEd.render = function () {};
 replaceEd.focusSelected = function () {};
 var replaceInput = {
-  value: replaceEd.plan.lenses[0].facets[0].cells.d30.objective,
+  value: objItems(replaceEd.plan.lenses[0].facets[0].cells.d30)[0],
   focus: function () {},
   setSelectionRange: function () {}
 };
@@ -1506,8 +1534,8 @@ assertEqual(replaceInput.value, "x", "type-to-replace puts the typed character i
 assert(replaceEd._pendingDirty, "type-to-replace marks pending dirty without an input event");
 assertEqual(replaceEd._pendingValue, "x", "type-to-replace stores the replacement as the pending value");
 var replaceSnap = JSON.parse(replaceStore[api.STORE_KEYS[0]]);
-assertEqual(replaceSnap.lenses[0].facets[0].cells.d30.objective, "x", "type-to-replace writes the character to the draft");
-assertEqual(replaceEd.plan.lenses[0].facets[0].cells.d30.objective, editorPlan.lenses[0].facets[0].cells.d30.objective, "type-to-replace does not commit until blur or save");
+assertObjs(replaceSnap.lenses[0].facets[0].cells.d30, "x", "type-to-replace writes the character to the draft");
+assertEqual(JSON.stringify(replaceEd.plan.lenses[0].facets[0].cells.d30.objective), JSON.stringify(editorPlan.lenses[0].facets[0].cells.d30.objective), "type-to-replace does not commit until blur or save");
 
 var bsEd = makeEditor(editorPlan);
 var bsCell = bsEd.plan.lenses[0].facets[0].cells.d30;
@@ -1557,6 +1585,124 @@ productLenses.forEach(function (lens) {
 var filled = api.pressureTestPlan(flaggedPlan);
 assert(filled.length >= 1, "pressureTestPlan feeds Plan check");
 assert(filled[0].lensId, "issues include ids for Fix");
+
+console.log("Testing Shift+Enter and multiple objectives...");
+assert(src.indexOf("if (e.key === \"Enter\" && e.shiftKey)") >= 0, "Shift+Enter is not treated as commit");
+assert(src.indexOf("Enter on the last objective, criterion, or tactic adds another") >= 0, "legend says Enter on the last objective adds another");
+assert(api.isItemField("objective") && api.isItemField("criteria") && api.isItemField("tactics"), "objective, criteria, and tactics share the item model");
+assert(!api.isItemField("status"), "status stays a single string");
+
+var peoplePlan = api.createNewPlan({ startDate: "2024-06-01" });
+var peopleFacet = peoplePlan.lenses.find(function (l) { return l.id === "organization"; }).facets.find(function (f) { return f.id === "people"; });
+assert(peopleFacet, "VP of Product has a People facet");
+assertObjs(peopleFacet.cells.d30, "Meet the team", "People d30 still starts as the template's single objective");
+peopleFacet.cells.d30.objective = ["Meet my team", "Meet my peers", "Meet my stakeholders"];
+peopleFacet.cells.d30.criteria = ["I know every manager by name and role."];
+peopleFacet.cells.d30.tactics = ["1:1 with every manager"];
+assertEqual(objItems(peopleFacet.cells.d30).length, 3, "People d30 can hold three objectives");
+assertEqual(objItems(peopleFacet.cells.d30)[1], "Meet my peers", "second People objective is Meet my peers");
+assertEqual(objItems(peopleFacet.cells.d30)[2], "Meet my stakeholders", "third People objective is Meet my stakeholders");
+
+var peopleMd = api.exportMarkdown(peoplePlan);
+assert(peopleMd.indexOf("✓ Meet my team") >= 0, "readable plan marks Meet my team");
+assert(peopleMd.indexOf("✓ Meet my peers") >= 0, "readable plan marks Meet my peers");
+assert(peopleMd.indexOf("✓ Meet my stakeholders") >= 0, "readable plan marks Meet my stakeholders");
+assert(peopleMd.indexOf("### People") >= 0, "readable plan still has the People facet");
+
+var peopleRound = api.importXlsx(api.exportXlsx(peoplePlan));
+var peopleRoundFacet = peopleRound.lenses.find(function (l) { return l.id === "organization"; }).facets.find(function (f) { return f.id === "people" || f.name === "People"; });
+assertEqual(JSON.stringify(objItems(peopleRoundFacet.cells.d30)), JSON.stringify(["Meet my team", "Meet my peers", "Meet my stakeholders"]), "xlsx round-trip keeps three People objectives");
+
+var peopleJson = JSON.parse(JSON.stringify(peoplePlan));
+peopleJson.version = 2;
+peopleJson.lenses.find(function (l) { return l.id === "organization"; }).facets.find(function (f) { return f.id === "people"; }).cells.d30.objective = "Meet my team\nMeet my peers\nMeet my stakeholders";
+var peopleHydrated = api.hydratePlan(peopleJson);
+var peopleHydratedFacet = peopleHydrated.lenses.find(function (l) { return l.id === "organization"; }).facets.find(function (f) { return f.id === "people"; });
+assertEqual(JSON.stringify(objItems(peopleHydratedFacet.cells.d30)), JSON.stringify(["Meet my team", "Meet my peers", "Meet my stakeholders"]), "a v2 string objective hydrates into three items");
+assertEqual(peopleHydrated.version, 3, "hydrating a v2 plan stamps schema 3");
+
+var peopleEd = makeEditor(peoplePlan);
+peopleEd.render();
+assert(peopleEd.root.innerHTML.indexOf("Meet my team") >= 0, "grid shows Meet my team");
+assert(peopleEd.root.innerHTML.indexOf("Meet my peers") >= 0, "grid shows Meet my peers");
+assert(peopleEd.root.innerHTML.indexOf("Meet my stakeholders") >= 0, "grid shows Meet my stakeholders");
+assert(peopleEd.root.innerHTML.indexOf('data-field="objective" data-index="0"') >= 0, "first objective is its own cell");
+assert(peopleEd.root.innerHTML.indexOf('data-field="objective" data-index="1"') >= 0, "second objective is its own cell");
+assert(peopleEd.root.innerHTML.indexOf('data-field="objective" data-index="2"') >= 0, "third objective is its own cell");
+assert(peopleEd.root.innerHTML.indexOf("tsn-line-obj") >= 0, "objective cells render a check-mark line");
+assert(peopleEd.root.innerHTML.indexOf("tsn-line-tac") >= 0, "tactic cells render a bullet line");
+assert(peopleEd.root.innerHTML.indexOf("✓") >= 0, "grid paints check marks");
+assert(peopleEd.root.innerHTML.indexOf("▪") >= 0, "grid paints tactic bullets");
+
+var lineEd = makeEditor(api.createNewPlan({ startDate: "2024-06-01" }));
+var lineCell = lineEd.plan.lenses[0].facets[0].cells.d30;
+lineEd.sel = firstCoord(lineEd.plan, "objective", 0);
+lineEd.editing = true;
+lineEd.render = function () {};
+lineEd.focusSelected = function () {};
+var origLineQs = lineEd.root.querySelector.bind(lineEd.root);
+lineEd.root.querySelector = function (sel) {
+  if (sel === ".tsn-cell-input") {
+    return {
+      value: "Meet my team\nMeet my peers\nMeet my stakeholders",
+      focus: function () {},
+      setSelectionRange: function () {}
+    };
+  }
+  return origLineQs(sel);
+};
+lineEd.finishEditAndMove = function () { lineEd.commitEdit(); };
+var shiftPrevented = false;
+lineEd.onEditKeydown({
+  key: "Enter",
+  shiftKey: true,
+  preventDefault: function () { shiftPrevented = true; },
+  target: { value: "Meet my team\nMeet my peers" }
+});
+assert(!shiftPrevented, "Shift+Enter does not commit");
+assertEqual(lineEd.editing, true, "Shift+Enter leaves the textarea open");
+var enterPrevented = false;
+lineEd.onEditKeydown({
+  key: "Enter",
+  shiftKey: false,
+  preventDefault: function () { enterPrevented = true; },
+  target: { value: "Meet my team\nMeet my peers\nMeet my stakeholders" }
+});
+assert(enterPrevented, "Enter commits");
+assertEqual(JSON.stringify(objItems(lineCell)), JSON.stringify(["Meet my team\nMeet my peers\nMeet my stakeholders"]), "Enter keeps Shift+Enter lines in one objective cell");
+
+var tacEd = makeEditor(api.createNewPlan({ startDate: "2024-06-01" }));
+var tacCell = tacEd.plan.lenses[0].facets[0].cells.d30;
+tacCell.tactics = ["Talk to support"];
+tacEd.sel = firstCoord(tacEd.plan, "tactics", 0);
+tacEd.editing = true;
+tacEd.render = function () {};
+tacEd.focusSelected = function () {};
+var origTacQs = tacEd.root.querySelector.bind(tacEd.root);
+tacEd.root.querySelector = function (sel) {
+  if (sel === ".tsn-cell-input") return { value: "Talk to support\nRide a call" };
+  return origTacQs(sel);
+};
+tacEd.commitEdit();
+assertEqual(JSON.stringify(tacCell.tactics), JSON.stringify(["Talk to support\nRide a call"]), "Shift+Enter lines in a tactic stay one item with a newline");
+
+var vpPlan = api.createNewPlan({ startDate: "2024-06-01" });
+var engPlan = api.createNewPlan({ template: engineerTemplate, startDate: "2024-06-01" });
+assertEqual(objItems(vpPlan.lenses[3].facets[0].cells.d30).length, 1, "VP of Product People still has one template objective");
+assertEqual(objItems(engPlan.lenses[2].facets[0].cells.d30).join(""), "Ship a first change", "Senior Software Engineer template objectives stay single-line");
+assertEqual(api.pressureTestPlan(vpPlan).length, 0, "VP of Product examples still pass Plan check");
+assertEqual(api.pressureTestPlan(engPlan).length, 0, "Senior Software Engineer examples still pass Plan check");
+
+var softMd = api.exportMarkdown(vpPlan);
+assert(softMd.indexOf("▪ Listen in on 5 support calls") >= 0, "readable plan marks the first Shift+Enter tactic line");
+assert(softMd.indexOf("▪ Meet with head of Sales") >= 0, "readable plan marks the second Shift+Enter tactic line");
+var softEd = makeEditor(vpPlan);
+softEd.render();
+assert(softEd.root.innerHTML.indexOf("Listen in on 5 support calls") >= 0, "grid shows the first Shift+Enter tactic line");
+assert(softEd.root.innerHTML.indexOf("Meet with head of Sales") >= 0, "grid shows the second Shift+Enter tactic line");
+var softRound = api.importXlsx(api.exportXlsx(vpPlan));
+var softUsers = softRound.lenses.find(function (l) { return l.id === "customer"; }).facets.find(function (f) { return f.name === "End users"; });
+assertEqual(softUsers.cells.d30.tactics[0], "Listen in on 5 support calls\nMeet with head of Sales", "xlsx keeps a Shift+Enter tactic as one cell");
 
 console.log("Testing related essays...");
 var card = readJson("card.json");

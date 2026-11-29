@@ -26,7 +26,7 @@ var KINDEL_TEMPLATES = {
   "templates": {
     "product-senior": {
       "kind": "kindel.30-60-90.template",
-      "version": 2,
+      "version": 3,
       "id": "product-senior",
       "label": "Senior product leader",
       "seatTitle": "VP of Product",
@@ -94,12 +94,12 @@ var KINDEL_TEMPLATES = {
               "cells": {
                 "d30": {
                   "example": {
-                    "objective": "Know who buys",
+                    "objective": "Know who buys our products",
                     "criteria": [
                       "I can name our top 10 customers."
                     ],
                     "tactics": [
-                      "Ride 5 support calls",
+                      "Listen in on 5 support calls\nMeet with head of Sales",
                       "Read top reviews"
                     ]
                   }
@@ -118,12 +118,12 @@ var KINDEL_TEMPLATES = {
                 },
                 "d90": {
                   "example": {
-                    "objective": "Set direction",
+                    "objective": "Articulate 3 new product ideas",
                     "criteria": [
                       "My plan cites customer input."
                     ],
                     "tactics": [
-                      "Draft customer memo"
+                      "Draft 3 PRFAQs (working backwards docs)"
                     ]
                   }
                 }
@@ -135,12 +135,12 @@ var KINDEL_TEMPLATES = {
               "cells": {
                 "d30": {
                   "example": {
-                    "objective": "Meet partners",
+                    "objective": "Understand our partner ecosystem",
                     "criteria": [
                       "I can name our top 5 partners."
                     ],
                     "tactics": [
-                      "Meet top 5 partners"
+                      "Attend Partner Summit Dec 17\nMeet 5 partners"
                     ]
                   }
                 },
@@ -157,12 +157,12 @@ var KINDEL_TEMPLATES = {
                 },
                 "d90": {
                   "example": {
-                    "objective": "Win support",
+                    "objective": "Be on track to make Northwind a new partner",
                     "criteria": [
-                      "Top partners have reviewed my plan."
+                      "Northwind executives have expressed interest in partnering"
                     ],
                     "tactics": [
-                      "Preview plan"
+                      "Identify appropriate NW exec\nShare our vision for the partnership"
                     ]
                   }
                 }
@@ -174,7 +174,7 @@ var KINDEL_TEMPLATES = {
               "cells": {
                 "d30": {
                   "example": {
-                    "objective": "Learn the signal",
+                    "objective": "Learn current customer engagement mechanisms",
                     "criteria": [
                       "I can name every customer review and owner."
                     ],
@@ -238,9 +238,9 @@ var KINDEL_TEMPLATES = {
                 },
                 "d60": {
                   "example": {
-                    "objective": "Spot the drains",
+                    "objective": "Spot the waste",
                     "criteria": [
-                      "I can name our 3 biggest cost drains."
+                      "I can name our 3 biggest money wasters."
                     ],
                     "tactics": [
                       "Review spend by team"
@@ -490,7 +490,7 @@ var KINDEL_TEMPLATES = {
                   "example": {
                     "objective": "Meet the team",
                     "criteria": [
-                      "I know every manager by name and role."
+                      "I know every manager in my org by name and role."
                     ],
                     "tactics": [
                       "1:1 with every manager"
@@ -501,10 +501,12 @@ var KINDEL_TEMPLATES = {
                   "example": {
                     "objective": "Assess talent",
                     "criteria": [
-                      "I can name the strengths of each skip-level leader."
+                      "I can name the strengths of each skip-level leader.",
+                      "I can name three roles that are either missing from the team, or that need to be upleveled."
                     ],
                     "tactics": [
-                      "Hold skip-levels"
+                      "Hold skip-levels",
+                      "Do a talent deep dive with each of my directs"
                     ]
                   }
                 },
