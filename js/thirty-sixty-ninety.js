@@ -140,10 +140,15 @@
     return compactItems(items);
   }
 
+  function storedLines(text) {
+    return String(text == null ? "" : text).replace(/\r\n/g, "\n").split("\n");
+  }
+
   function appendMarkedMarkdown(lines, field, value) {
     var mark = fieldMarker(field);
     filledItems(value).forEach(function (item) {
-      splitLines(item).forEach(function (line) {
+      storedLines(item).forEach(function (line) {
+        if (!line.length) return;
         lines.push("- " + mark + " " + line);
       });
     });
@@ -151,8 +156,9 @@
 
   function markedItemHtml(field, text) {
     var mark = fieldMarker(field);
-    var parts = splitLines(text);
-    if (!parts.length) return '<div class="tsn-cell-view"></div>';
+    var raw = String(text == null ? "" : text);
+    if (!raw.length) return '<div class="tsn-cell-view"></div>';
+    var parts = storedLines(raw);
     var lineClass = "tsn-line";
     if (field === "objective") lineClass += " tsn-line-obj";
     if (field === "criteria") lineClass += " tsn-line-crit";
@@ -3443,7 +3449,8 @@
       body = markedItemHtml(field, text);
       if (hint) {
         var hintMark = fieldMarker(field);
-        body += '<div class="tsn-cell-hints" aria-hidden="true"><div class="tsn-hint">' +
+        var hintClass = "tsn-hint" + (field === "tactics" ? " tsn-hint-tac" : "");
+        body += '<div class="tsn-cell-hints" aria-hidden="true"><div class="' + hintClass + '">' +
           (hintMark ? '<span class="tsn-bul">' + hintMark + "</span> " : "") +
           esc(hint) + "</div></div>";
       }
@@ -3524,6 +3531,7 @@
     templateDisplayName: templateDisplayName,
     loadTemplates: loadTemplates,
     splitLines: splitLines,
+    storedLines: storedLines,
     itemList: itemList,
     compactItems: compactItems,
     filledItems: filledItems,
